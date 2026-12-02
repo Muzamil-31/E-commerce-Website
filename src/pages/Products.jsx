@@ -1,0 +1,103 @@
+import { useEffect } from "react";
+
+import { useProducts, useCategories } from "../hooks/useProducts";
+import { useProductFilters } from "../hooks/useProductFilters";
+import { usePagination } from "../hooks/UsePagination";
+import ErrorMessage from "../components/ErrorMessage";
+import ProductGrid from "../components/ProductGrid";
+import ProductFilter from "../components/ProductFilter";
+import ProductSort from "../components/ProductSort";
+import SearchBar from "../components/SearchBar";
+import Pagination from "../components/Pagination";
+import Loader from "../components/Loader";
+
+function Products() {
+  const { data: products = [], isPending, isError, refetch } = useProducts();
+  const { data: categories = [] } = useCategories();
+
+  const {
+    search,
+    setSearch,
+    category,
+    setCategory,
+    maxPrice,
+    setMaxPrice,
+    priceLimit,
+    rating,
+    setRating,
+    sort,
+    setSort,
+    sortedProducts,
+    resetFilters,
+  } = useProductFilters(products);
+
+  const { currentPage, setCurrentPage, totalPages, paginatedItems } =
+    usePagination(sortedProducts, 12);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, category, maxPrice, rating, sort, setCurrentPage]);
+
+  function handlePageChange(page) {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  if (isPending) {
+    return <Loader message="Loading products..." />;
+  }
+
+  if (isError) {
+    return (
+      <ErrorMessage message="Failed to load products." onRetry={refetch} />
+    );
+  }
+
+  return (
+    <section className="max-w-7xl mx-auto px-6 py-10">
+      <h1 className="text-3xl font-bold capitalize">
+        {category ? category.replaceAll("-", " ") : "All Products"}
+      </h1>
+
+      <p className="text-gray-500 mt-2 mb-8">
+        Discover our product collection.
+      </p>
+
+      <div className="grid lg:grid-cols-[240px_1fr] gap-8">
+        <ProductFilter
+          categories={categories}
+          category={category}
+          setCategory={setCategory}
+          maxPrice={maxPrice}
+          setMaxPrice={setMaxPrice}
+          priceLimit={priceLimit}
+          rating={rating}
+          setRating={setRating}
+          resetFilters={resetFilters}
+        />
+
+        <div className="min-w-0">
+          <div className="flex flex-col sm:flex-row gap-4 mb-6">
+            <SearchBar search={search} setSearch={setSearch} />
+
+            <ProductSort sort={sort} setSort={setSort} />
+          </div>
+
+          <p className="text-sm text-gray-500 mb-5">
+            Showing {paginatedItems.length} of {sortedProducts.length} products
+          </p>
+
+          <ProductGrid products={paginatedItems} />
+
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            setCurrentPage={handlePageChange}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default Products;

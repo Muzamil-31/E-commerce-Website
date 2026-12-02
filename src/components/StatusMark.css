@@ -1,0 +1,29 @@
+.status-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.status-mark-track {
+  fill: none;
+  stroke: currentColor;
+  opacity: 0.15;
+}
+
+.status-mark-ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+
+.status-mark-label {
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-mark svg {
+    transform: none !important;
+  }
+}
