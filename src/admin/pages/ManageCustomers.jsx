@@ -1,14 +1,14 @@
 import { useState, useMemo } from "react";
 
 import { useCustomers } from "../hooks/useCustomers";
-import { usePagination } from "../../hooks/UsePagination";
+import { usePagination } from "../../hooks/usePagination";
 import { formatPrice } from "../../utils/formatPrice";
 
-import StatCard from "../components/StatCard";
-import CustomerTable from "../components/CustomerTable";
+import StatCard from "../components/common/StatCard";
+import CustomerTable from "../components/customers/CustomerTable";
 
-import Loader from "../../components/Loader";
-import ErrorMessage from "../../components/ErrorMessage";
+import Loader from "../../components/common/Loader";
+import ErrorMessage from "../../components/common/ErrorMessage";
 
 function ManageCustomers() {
   const [search, setSearch] = useState("");

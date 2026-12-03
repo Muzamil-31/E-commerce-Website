@@ -2,14 +2,14 @@ import { useState, useMemo } from "react";
 
 import { useAdminOrders, useUpdateOrderStatus } from "../hooks/useAdminOrders";
 
-import { usePagination } from "../../hooks/UsePagination";
+import { usePagination } from "../../hooks/usePagination";
 import { ORDER_STATUSES } from "../../utils/orderStatus";
 
-import StatCard from "../components/StatCard";
-import OrderTable from "../components/OrderTable";
+import StatCard from "../components/common/StatCard";
+import OrderTable from "../components/orders/OrderTable";
 
-import Loader from "../../components/Loader";
-import ErrorMessage from "../../components/ErrorMessage";
+import Loader from "../../components/common/Loader";
+import ErrorMessage from "../../components/common/ErrorMessage";
 
 function ManageOrders() {
   const [search, setSearch] = useState("");

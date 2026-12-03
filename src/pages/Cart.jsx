@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { useCart } from "../hooks/useCart";
 
-import CartItem from "../components/CartItem";
-import CartSummary from "../components/CartSummary";
+import CartItem from "../components/cart/CartItem";
+import CartSummary from "../components/cart/CartSummary";
 
 function Cart() {
   const { cart, cartCount, clearCart } = useCart();

@@ -4,12 +4,12 @@ import { useProducts } from "../../hooks/useProducts";
 import { usePagination } from "../../hooks/usePagination";
 import { useUpdateStock } from "../hooks/useInventory";
 
-import StatCard from "../components/StatCard";
-import InventoryTable from "../components/InventoryTable";
-import StockModal from "../components/StockModal";
+import StatCard from "../components/common/StatCard";
+import InventoryTable from "../components/inventory/InventoryTable";
+import StockModal from "../components/inventory/StockModal";
 
-import Loader from "../../components/Loader";
-import ErrorMessage from "../../components/ErrorMessage";
+import Loader from "../../components/common/Loader";
+import ErrorMessage from "../../components/common/ErrorMessage";
 
 function Inventory() {
   const [search, setSearch] = useState("");

@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { registerUser } from "../services/authService";
 import { registerValidation } from "../validation/registerValidation";
-import FormInput from "../components/FormInput";
+import FormInput from "../components/common/FormInput";
 
 function Register() {
   const navigate = useNavigate();

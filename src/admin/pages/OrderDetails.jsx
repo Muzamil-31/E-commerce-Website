@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 
-import PaymentDetails from "../components/PaymentDetails";
+import PaymentDetails from "../components/orders/PaymentDetails";
 
 import {
   useAdminOrderById,
@@ -12,11 +12,11 @@ import { NEXT_ORDER_STATUS, canCancelOrder } from "../../utils/orderStatus";
 
 import { formatPrice } from "../../utils/formatPrice";
 
-import OrderStatusBadge from "../../components/OrderStatusBadge";
-import OrderTimeline from "../../components/OrderTimeline";
+import OrderStatusBadge from "../../components/orders/OrderStatusBadge";
+import OrderTimeline from "../../components/orders/OrderTimeline";
 
-import Loader from "../../components/Loader";
-import ErrorMessage from "../../components/ErrorMessage";
+import Loader from "../../components/common/Loader";
+import ErrorMessage from "../../components/common/ErrorMessage";
 
 function OrderDetails() {
   const { id } = useParams();

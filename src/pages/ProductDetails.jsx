@@ -1,10 +1,10 @@
 import { useParams, Link } from "react-router-dom";
 import { useProductById } from "../hooks/useProducts";
-import ProductReviews from "../components/ProductReviews";
-import ProductImages from "../components/ProductImages";
-import ProductInfo from "../components/ProductInfo";
-import RelatedProducts from "../components/RelatedProducts";
-import Loader from "../components/Loader";
+import ProductReviews from "../components/products/ProductReviews";
+import ProductImages from "../components/products/ProductImages";
+import ProductInfo from "../components/products/ProductInfo";
+import RelatedProducts from "../components/products/RelatedProducts";
+import Loader from "../components/common/Loader";
 
 function ProductDetails() {
   const { id } = useParams();

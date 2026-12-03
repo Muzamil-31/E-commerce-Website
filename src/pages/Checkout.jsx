@@ -5,9 +5,9 @@ import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
 import { usePlaceOrder } from "../hooks/useOrders";
 
-import CheckoutForm from "../components/CheckoutForm";
-import CheckoutSummary from "../components/CheckoutSummary";
-import OrderSuccess from "../components/OrderSuccess";
+import CheckoutForm from "../components/checkout/CheckoutForm";
+import CheckoutSummary from "../components/checkout/CheckoutSummary";
+import OrderSuccess from "../components/checkout/OrderSuccess";
 
 function Checkout() {
   const { cart, cartTotal, clearCart } = useCart();

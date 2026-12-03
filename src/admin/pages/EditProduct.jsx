@@ -3,9 +3,9 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { useProductById } from "../../hooks/useProducts";
 import { useUpdateProduct } from "../hooks/useProductMutations";
 
-import ProductForm from "../components/ProductForm";
-import Loader from "../../components/Loader";
-import ErrorMessage from "../../components/ErrorMessage";
+import ProductForm from "../components/products/ProductForm";
+import Loader from "../../components/common/Loader";
+import ErrorMessage from "../../components/common/ErrorMessage";
 
 function EditProduct() {
   const { id } = useParams();

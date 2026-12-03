@@ -4,9 +4,9 @@ import { Link } from "react-router-dom";
 import { useMyOrders } from "../hooks/useOrders";
 import { ORDER_STATUSES } from "../utils/orderStatus";
 
-import OrderCard from "../components/OrderCard";
-import Loader from "../components/Loader";
-import ErrorMessage from "../components/ErrorMessage";
+import OrderCard from "../components/orders/OrderCard";
+import Loader from "../components/common/Loader";
+import ErrorMessage from "../components/common/ErrorMessage";
 
 function MyOrders() {
   const [status, setStatus] = useState("");

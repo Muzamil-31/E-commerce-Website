@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import * as Yup from "yup";
 
 import { resetPassword } from "../services/authService";
-import FormInput from "../components/FormInput";
+import FormInput from "../components/common/FormInput";
 
 function ForgotPassword() {
   const [message, setMessage] = useState("");

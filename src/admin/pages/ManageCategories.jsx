@@ -9,11 +9,11 @@ import {
 
 import { useProducts } from "../../hooks/useProducts";
 
-import CategoryForm from "../components/CategoryForm";
-import CategoryTable from "../components/CategoryTable";
+import CategoryForm from "../components/categories/CategoryForm";
+import CategoryTable from "../components/categories/CategoryTable";
 
-import Loader from "../../components/Loader";
-import ErrorMessage from "../../components/ErrorMessage";
+import Loader from "../../components/common/Loader";
+import ErrorMessage from "../../components/common/ErrorMessage";
 
 function ManageCategories() {
   const [search, setSearch] = useState("");

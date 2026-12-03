@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 
-import ProductForm from "../components/ProductForm";
+import ProductForm from "../components/products/ProductForm";
 import { useAddProduct } from "../hooks/useProductMutations";
 
 function AddProduct() {

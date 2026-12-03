@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
-import Loader from "../components/Loader";
-import ErrorBoundary from "../components/ErrorBoundary";
+import Navbar from "../components/layout/Navbar";
+import Footer from "../components/layout/Footer";
+import Loader from "../components/common/Loader";
+import ErrorBoundary from "../components/common/ErrorBoundary";
 
 function MainLayout() {
   const { pathname } = useLocation();

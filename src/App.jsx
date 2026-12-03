@@ -1,10 +1,10 @@
 import { Toaster } from "react-hot-toast";
 
 import AppRoutes from "./routes/AppRoutes";
-import AuthCacheSync from "./components/AuthCacheSync";
-import ScrollToTop from "./components/ScrollToTop";
-import ErrorBoundary from "./components/ErrorBoundary";
-import ProductSync from "./components/ProductSync";
+import AuthCacheSync from "./components/app/AuthCacheSync";
+import ScrollToTop from "./components/app/ScrollToTop";
+import ErrorBoundary from "./components/common/ErrorBoundary";
+import ProductSync from "./components/app/ProductSync";
 
 function App() {
   return (

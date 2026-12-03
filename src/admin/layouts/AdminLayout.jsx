@@ -1,11 +1,11 @@
 import { useState, Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
-import AdminSidebar from "../components/AdminSidebar";
-import AdminNavbar from "../components/AdminNavbar";
+import AdminSidebar from "../components/layout/AdminSidebar";
+import AdminNavbar from "../components/layout/AdminNavbar";
 
-import Loader from "../../components/Loader";
-import ErrorBoundary from "../../components/ErrorBoundary";
+import Loader from "../../components/common/Loader";
+import ErrorBoundary from "../../components/common/ErrorBoundary";
 
 function AdminLayout() {
   const [isOpen, setIsOpen] = useState(false);

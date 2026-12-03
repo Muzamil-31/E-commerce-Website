@@ -2,14 +2,14 @@ import { useEffect } from "react";
 
 import { useProducts, useCategories } from "../hooks/useProducts";
 import { useProductFilters } from "../hooks/useProductFilters";
-import { usePagination } from "../hooks/UsePagination";
-import ErrorMessage from "../components/ErrorMessage";
-import ProductGrid from "../components/ProductGrid";
-import ProductFilter from "../components/ProductFilter";
-import ProductSort from "../components/ProductSort";
-import SearchBar from "../components/SearchBar";
-import Pagination from "../components/Pagination";
-import Loader from "../components/Loader";
+import { usePagination } from "../hooks/usePagination";
+import ErrorMessage from "../components/common/ErrorMessage";
+import ProductGrid from "../components/products/ProductGrid";
+import ProductFilter from "../components/products/ProductFilter";
+import ProductSort from "../components/products/ProductSort";
+import SearchBar from "../components/products/SearchBar";
+import Pagination from "../components/common/Pagination";
+import Loader from "../components/common/Loader";
 
 function Products() {
   const { data: products = [], isPending, isError, refetch } = useProducts();

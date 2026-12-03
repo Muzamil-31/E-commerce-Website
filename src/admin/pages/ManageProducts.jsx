@@ -2,13 +2,13 @@ import { useState, useMemo } from "react";
 
 import { useProducts, useCategories } from "../../hooks/useProducts";
 
-import { usePagination } from "../../hooks/UsePagination";
+import { usePagination } from "../../hooks/usePagination";
 import { Link } from "react-router-dom";
 import { useDeleteProduct } from "../hooks/useProductMutations";
-import DeleteModal from "../components/DeleteModal";
-import ProductTable from "../components/ProductTable";
-import Loader from "../../components/Loader";
-import ErrorMessage from "../../components/ErrorMessage";
+import DeleteModal from "../components/common/DeleteModal";
+import ProductTable from "../components/products/ProductTable";
+import Loader from "../../components/common/Loader";
+import ErrorMessage from "../../components/common/ErrorMessage";
 
 function ManageProducts() {
   const [search, setSearch] = useState("");

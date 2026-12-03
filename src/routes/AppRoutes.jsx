@@ -3,7 +3,7 @@ import { Routes, Route } from "react-router-dom";
 import AdminRoute from "./AdminRoute";
 import MainLayout from "../layouts/MainLayout";
 import ProtectedRoute from "./ProtectedRoute";
-import Loader from "../components/Loader";
+import Loader from "../components/common/Loader";
 
 // Lazy loading pages
 const Home = lazy(() => import("../pages/Home"));

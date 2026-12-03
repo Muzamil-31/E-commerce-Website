@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { loginUser, loginWithGoogle } from "../services/authService";
 
 import { loginValidation } from "../validation/loginValidation";
-import FormInput from "../components/FormInput";
+import FormInput from "../components/common/FormInput";
 
 function Login() {
   const navigate = useNavigate();

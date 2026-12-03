@@ -2,13 +2,12 @@ import { useParams, Link } from "react-router-dom";
 
 import { useCustomerById } from "../hooks/useCustomers";
 import { formatPrice } from "../../utils/formatPrice";
-import OrderStatusBadge from "../../components/OrderStatusBadge";
-// import OrderTimeline from "../../components/OrderTimeline";
-import StatCard from "../components/StatCard";
+import OrderStatusBadge from "../../components/orders/OrderStatusBadge";
+import StatCard from "../components/common/StatCard";
 // import { NEXT_ORDER_STATUS } from "../../utils/orderStatus";
 
-import Loader from "../../components/Loader";
-import ErrorMessage from "../../components/ErrorMessage";
+import Loader from "../../components/common/Loader";
+import ErrorMessage from "../../components/common/ErrorMessage";
 
 function CustomerDetails() {
   const { id } = useParams();

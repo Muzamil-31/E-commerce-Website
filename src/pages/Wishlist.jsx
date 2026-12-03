@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useWishlist } from "../hooks/useWishlist";
-import WishlistItem from "../components/WishlistItem";
+import WishlistItem from "../components/wishlist/WishlistItem";
 
 function Wishlist() {
   const { wishlist, wishlistCount } = useWishlist();

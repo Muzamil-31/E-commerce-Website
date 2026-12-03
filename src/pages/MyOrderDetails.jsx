@@ -3,10 +3,10 @@ import { useParams, Link } from "react-router-dom";
 import { useMyOrderById } from "../hooks/useOrders";
 import { formatPrice } from "../utils/formatPrice";
 
-import OrderTimeline from "../components/OrderTimeline";
-import OrderStatusBadge from "../components/OrderStatusBadge";
-import Loader from "../components/Loader";
-import ErrorMessage from "../components/ErrorMessage";
+import OrderTimeline from "../components/orders/OrderTimeline";
+import OrderStatusBadge from "../components/orders/OrderStatusBadge";
+import Loader from "../components/common/Loader";
+import ErrorMessage from "../components/common/ErrorMessage";
 
 function MyOrderDetails() {
   const { id } = useParams();
