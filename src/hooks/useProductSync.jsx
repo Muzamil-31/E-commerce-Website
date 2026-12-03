@@ -14,7 +14,7 @@ export function useProductSync() {
     isSuccess,
     isFetching,
     isFetchedAfterMount,
-    dataUpdatedAt
+    dataUpdatedAt,
   } = useProducts();
 
   useEffect(() => {
@@ -31,13 +31,12 @@ export function useProductSync() {
 
     dispatch(syncCart(formattedProducts));
     dispatch(syncWishlist(formattedProducts));
-
   }, [
     products,
     isSuccess,
     isFetching,
     isFetchedAfterMount,
     dataUpdatedAt,
-    dispatch
+    dispatch,
   ]);
 }
