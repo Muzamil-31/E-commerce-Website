@@ -10,15 +10,19 @@ export function useProducts() {
   return useQuery({
     queryKey: ["products"],
     queryFn: getProducts,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
   });
 }
 
 export function useProductById(id) {
   return useQuery({
-    queryKey: ["product", id],
+    queryKey: ["product", String(id)],
     queryFn: () => getProductById(id),
     enabled: !!id,
+    staleTime: 5 * 60 * 1000,
   });
 }
 
@@ -26,5 +30,6 @@ export function useCategories() {
   return useQuery({
     queryKey: ["categories"],
     queryFn: getCategories,
+    staleTime: 5 * 60 * 1000,
   });
 }

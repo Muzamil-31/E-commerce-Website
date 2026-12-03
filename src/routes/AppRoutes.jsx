@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
-
+import AdminRoute from "./AdminRoute";
 import MainLayout from "../layouts/MainLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import Loader from "../components/Loader";
@@ -17,7 +17,19 @@ const Register = lazy(() => import("../pages/Register"));
 const ForgotPassword = lazy(() => import("../pages/ForgotPassword"));
 const Profile = lazy(() => import("../pages/Profile"));
 const NotFound = lazy(() => import("../pages/NotFound"));
-
+const Dashboard = lazy(() => import("../admin/pages/Dashboard"));
+const AdminLayout = lazy(() => import("../admin/layouts/AdminLayout"));
+const ManageProducts = lazy(() => import("../admin/pages/ManageProducts"));
+const AddProduct = lazy(() => import("../admin/pages/AddProduct"));
+const ManageCategories = lazy(() => import("../admin/pages/ManageCategories"));
+const EditProduct = lazy(() => import("../admin/pages/EditProduct"));
+const Inventory = lazy(() => import("../admin/pages/Inventory"));
+const ManageOrders = lazy(() => import("../admin/pages/ManageOrders"));
+const OrderDetails = lazy(() => import("../admin/pages/OrderDetails"));
+const ManageCustomers = lazy(() => import("../admin/pages/ManageCustomers"));
+const CustomerDetails = lazy(() => import("../admin/pages/CustomerDetails"));
+const MyOrders = lazy(() => import("../pages/MyOrders"));
+const MyOrderDetails = lazy(() => import("../pages/MyOrderDetails"));
 function AppRoutes() {
   return (
     <Suspense fallback={<Loader message="Loading page..." />}>
@@ -36,9 +48,34 @@ function AppRoutes() {
           <Route element={<ProtectedRoute />}>
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/orders" element={<MyOrders />} />
+            <Route path="/orders/:id" element={<MyOrderDetails />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
+        </Route>
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Dashboard />} />
+
+            <Route path="products" element={<ManageProducts />} />
+
+            <Route path="products/add" element={<AddProduct />} />
+
+            <Route path="products/edit/:id" element={<EditProduct />} />
+
+            <Route path="categories" element={<ManageCategories />} />
+
+            <Route path="inventory" element={<Inventory />} />
+
+            <Route path="orders" element={<ManageOrders />} />
+
+            <Route path="orders/:id" element={<OrderDetails />} />
+
+            <Route path="customers" element={<ManageCustomers />} />
+
+            <Route path="customers/:id" element={<CustomerDetails />} />
+          </Route>
         </Route>
       </Routes>
     </Suspense>

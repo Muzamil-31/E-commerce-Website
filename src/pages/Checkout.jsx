@@ -1,50 +1,61 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+
 import { useCart } from "../hooks/useCart";
-import toast from "react-hot-toast";
+import { useAuth } from "../hooks/useAuth";
+import { usePlaceOrder } from "../hooks/useOrders";
+
 import CheckoutForm from "../components/CheckoutForm";
 import CheckoutSummary from "../components/CheckoutSummary";
 import OrderSuccess from "../components/OrderSuccess";
 
 function Checkout() {
   const { cart, cartTotal, clearCart } = useCart();
+  const { user } = useAuth();
+
   const [order, setOrder] = useState(null);
 
-  async function handlePlaceOrder(values) {
-    if (cart.length === 0) return;
+  const { mutateAsync, isPending } = usePlaceOrder();
 
-    const newOrder = {
-      id: `ORD-${Date.now()}`,
-      customer: values,
-      products: [...cart],
-      total: cartTotal,
-      paymentMethod: "Cash on Delivery",
-      status: "Placed",
-      createdAt: new Date().toISOString(),
-    };
+  const handlePlaceOrder = async (values) => {
+    if (!cart.length || isPending) return;
 
-    setOrder(newOrder);
-    clearCart();
+    try {
+      const placedOrder = await mutateAsync({
+        customer: values,
+        cart,
+      });
 
-    toast.success("Demo order placed successfully!");
-  }
+      setOrder(placedOrder);
 
+      clearCart();
+    } catch {
+      // Error toast is handled by usePlaceOrder
+    }
+  };
+
+  // Order confirmation
   if (order) {
     return <OrderSuccess order={order} />;
   }
 
-  if (cart.length === 0) {
+  // Empty cart
+  if (!cart.length) {
     return (
-      <section className="text-center py-24 px-6">
-        <h1 className="text-3xl font-bold">Your Cart is Empty</h1>
+      <section
+        className="min-h-[50vh]
+        flex flex-col items-center justify-center"
+      >
+        <h1 className="text-2xl font-bold">Your cart is empty</h1>
 
-        <p className="text-gray-500 mt-3">
+        <p className="text-gray-500 mt-2">
           Add products before proceeding to checkout.
         </p>
 
         <Link
           to="/products"
-          className="inline-block bg-black text-white px-6 py-3 rounded-lg mt-6"
+          className="bg-black text-white px-6 py-3
+          rounded-lg mt-6"
         >
           Continue Shopping
         </Link>
@@ -53,15 +64,27 @@ function Checkout() {
   }
 
   return (
-    <section className="max-w-7xl mx-auto px-6 py-12">
+    <section
+      className="max-w-7xl mx-auto
+      px-4 md:px-6 py-10"
+    >
       <h1 className="text-3xl font-bold mb-8">Checkout</h1>
 
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div
+        className="grid grid-cols-1
+        lg:grid-cols-3 gap-8"
+      >
         <div className="lg:col-span-2">
-          <CheckoutForm onPlaceOrder={handlePlaceOrder} />
+          <CheckoutForm
+            user={user}
+            onSubmit={handlePlaceOrder}
+            isPending={isPending}
+          />
         </div>
 
-        <CheckoutSummary />
+        <div>
+          <CheckoutSummary cart={cart} cartTotal={cartTotal} />
+        </div>
       </div>
     </section>
   );

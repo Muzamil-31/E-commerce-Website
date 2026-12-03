@@ -1,0 +1,66 @@
+.logo-loop {
+  width: 100%;
+  overflow: hidden;
+  padding: 20px 0;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 10%,
+    black 90%,
+    transparent
+  );
+}
+
+.logo-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  animation: scrollLogos 35s linear infinite;
+}
+
+.logo-item {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: var(--logo-gap);
+  font-size: var(--logo-height);
+  color: #6b7280;
+  cursor: pointer;
+  transition: transform 0.3s ease, color 0.3s ease;
+}
+
+.logo-item img {
+  height: var(--logo-height);
+  width: auto;
+  object-fit: contain;
+}
+
+.logo-item:hover {
+  color: var(--brand-color, #000);
+  transform: scale(1.2);
+}
+
+.logo-loop:hover .logo-track {
+  animation-play-state: paused;
+}
+
+@keyframes scrollLogos {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-track {
+    animation: none;
+  }
+
+  .logo-loop {
+    overflow-x: auto;
+  }
+}

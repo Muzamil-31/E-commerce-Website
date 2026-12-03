@@ -1,95 +1,119 @@
 import { Formik, Form } from "formik";
+
 import { useAuth } from "../hooks/useAuth";
 import { checkoutValidation } from "../validation/checkoutValidation";
-import FormInput from "./FormInput";
 
-function CheckoutForm({ onPlaceOrder }) {
+import FormInput from "./FormInput";
+import PaymentMethods from "./PaymentMethods";
+
+function CheckoutForm({ onSubmit, isPending }) {
   const { user } = useAuth();
 
   return (
-    <div className="border border-gray-200 rounded-xl p-6">
-      <h2 className="text-2xl font-bold mb-6">Shipping Details</h2>
+    <Formik
+      initialValues={{
+        fullName: user?.displayName || "",
+        email: user?.email || "",
+        phone: "",
+        address: "",
+        city: "",
+        state: "",
+        pincode: "",
 
-      <Formik
-        initialValues={{
-          fullName: user?.displayName || "",
-          email: user?.email || "",
-          phone: "",
-          address: "",
-          city: "",
-          state: "",
-          pincode: "",
-        }}
-        validationSchema={checkoutValidation}
-        onSubmit={onPlaceOrder}
-      >
-        {({ isSubmitting }) => (
-          <Form className="space-y-5">
+        paymentMethod: "Cash on Delivery",
+        upiId: "",
+        transactionReference: "",
+      }}
+      validationSchema={checkoutValidation}
+      onSubmit={onSubmit}
+    >
+      {({ isSubmitting }) => (
+        <Form className="space-y-6">
+          {/* Shipping Information */}
+          <div
+            className="border border-gray-200
+            rounded-xl p-6 space-y-4"
+          >
+            <h2 className="text-xl font-bold">Shipping Information</h2>
+
             <FormInput
               label="Full Name"
               name="fullName"
-              placeholder="Enter full name"
+              type="text"
+              placeholder="Enter your full name"
             />
 
             <FormInput
-              label="Email Address"
+              label="Email"
               name="email"
               type="email"
-              placeholder="Enter email"
+              placeholder="Enter your email"
             />
 
             <FormInput
               label="Phone Number"
               name="phone"
               type="tel"
-              placeholder="Enter mobile number"
+              placeholder="Enter phone number"
             />
 
             <FormInput
-              label="Shipping Address"
+              label="Address"
               name="address"
+              type="text"
               placeholder="Enter your address"
             />
 
-            <div className="grid sm:grid-cols-2 gap-4">
-              <FormInput label="City" name="city" placeholder="Enter city" />
+            <div
+              className="grid grid-cols-1
+              sm:grid-cols-2 gap-4"
+            >
+              <FormInput
+                label="City"
+                name="city"
+                type="text"
+                placeholder="Enter city"
+              />
 
-              <FormInput label="State" name="state" placeholder="Enter state" />
+              <FormInput
+                label="State"
+                name="state"
+                type="text"
+                placeholder="Enter state"
+              />
             </div>
 
             <FormInput
               label="PIN Code"
               name="pincode"
+              type="text"
               placeholder="Enter PIN code"
             />
+          </div>
 
-            {/* Payment Method */}
-            <div className="border border-gray-200 rounded-lg p-4">
-              <h3 className="font-semibold mb-3">Payment Method</h3>
+          {/* Payment Methods */}
+          <div
+            className="border border-gray-200
+            rounded-xl p-6"
+          >
+            <PaymentMethods />
+          </div>
 
-              <label className="flex items-center gap-3">
-                <input
-                  type="radio"
-                  name="payment"
-                  checked
-                  readOnly
-                  className="accent-black"
-                />
-                Cash on Delivery
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full bg-black text-white py-3 rounded-lg cursor-pointer disabled:opacity-50"
-            >
-              {isSubmitting ? "Placing Order..." : "Place Order"}
-            </button>
-          </Form>
-        )}
-      </Formik>
-    </div>
+          {/* Place Order */}
+          <button
+            type="submit"
+            disabled={isSubmitting || isPending}
+            className="w-full bg-black text-white
+            py-4 rounded-lg font-semibold
+            cursor-pointer hover:bg-gray-800
+            disabled:opacity-50
+            disabled:cursor-not-allowed"
+          >
+            {isSubmitting || isPending ? "Placing Order..." : "Place Order"}
+          </button>
+        </Form>
+      )}
+    </Formik>
   );
 }
 
