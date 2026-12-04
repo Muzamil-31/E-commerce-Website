@@ -1,0 +1,55 @@
+import RatingStars from "./RatingStars";
+import { calculateRating } from "../../../utils/calculateRating";
+
+function RatingSummary({ reviews = [] }) {
+  const { averageRating, totalReviews, distribution } =
+    calculateRating(reviews);
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border border-gray-200 rounded-xl p-6 mb-8">
+      {/* Average rating */}
+      <div className="flex flex-col items-center justify-center">
+        <h3 className="text-5xl font-bold">{averageRating.toFixed(1)}</h3>
+
+        <div className="mt-3">
+          <RatingStars rating={averageRating} />
+        </div>
+
+        <p className="text-gray-500 mt-2">
+          Based on {totalReviews} customer reviews
+        </p>
+      </div>
+
+      {/* Rating distribution */}
+      <div className="space-y-3">
+        {[5, 4, 3, 2, 1].map((star) => {
+          const count = distribution[star];
+
+          const percentage =
+            totalReviews > 0 ? (count / totalReviews) * 100 : 0;
+
+          return (
+            <div key={star} className="flex items-center gap-3">
+              <span className="text-sm w-10">{star} ★</span>
+
+              <div className="flex-1 h-3 bg-gray-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-yellow-500 rounded-full"
+                  style={{
+                    width: `${percentage}%`,
+                  }}
+                />
+              </div>
+
+              <span className="text-sm text-gray-500 w-8 text-right">
+                {count}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default RatingSummary;

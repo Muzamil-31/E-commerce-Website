@@ -6,6 +6,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import Loader from "../components/common/Loader";
 
 // Lazy loading pages
+//user pages
 const Home = lazy(() => import("../pages/Home"));
 const Products = lazy(() => import("../pages/Products"));
 const ProductDetails = lazy(() => import("../pages/ProductDetails"));
@@ -17,6 +18,7 @@ const Register = lazy(() => import("../pages/Register"));
 const ForgotPassword = lazy(() => import("../pages/ForgotPassword"));
 const Profile = lazy(() => import("../pages/Profile"));
 const NotFound = lazy(() => import("../pages/NotFound"));
+//admin pages
 const Dashboard = lazy(() => import("../admin/pages/Dashboard"));
 const AdminLayout = lazy(() => import("../admin/layouts/AdminLayout"));
 const ManageProducts = lazy(() => import("../admin/pages/ManageProducts"));
@@ -30,6 +32,7 @@ const ManageCustomers = lazy(() => import("../admin/pages/ManageCustomers"));
 const CustomerDetails = lazy(() => import("../admin/pages/CustomerDetails"));
 const MyOrders = lazy(() => import("../pages/MyOrders"));
 const MyOrderDetails = lazy(() => import("../pages/MyOrderDetails"));
+const ManageReviews = lazy(() => import("../admin/pages/ManageReviews"));
 function AppRoutes() {
   return (
     <Suspense fallback={<Loader message="Loading page..." />}>
@@ -75,6 +78,8 @@ function AppRoutes() {
             <Route path="customers" element={<ManageCustomers />} />
 
             <Route path="customers/:id" element={<CustomerDetails />} />
+
+            <Route path="reviews" element={<ManageReviews />} />
           </Route>
         </Route>
       </Routes>

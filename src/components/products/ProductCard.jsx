@@ -3,6 +3,7 @@ import { formatPrice } from "../../utils/formatPrice";
 import { useWishlist } from "../../hooks/useWishlist";
 import toast from "react-hot-toast";
 import { memo } from "react";
+import { FaStar } from "react-icons/fa";
 function ProductCard({ product }) {
   const { toggleWishlist, isInWishlist } = useWishlist();
 
@@ -29,27 +30,42 @@ function ProductCard({ product }) {
       </button>
 
       <Link to={`/products/${product.id}`}>
-        <div className="aspect-square w-full overflow-hidden bg-gray-100">
+        <div className="relative aspect-square bg-gray-100 overflow-hidden">
           <img
             src={product.thumbnail}
             alt={product.title}
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-contain"
+            width={300}
+            height={300}
+            className="w-full h-full object-contain transition-transform duration-300 hover:scale-105"
           />
-          <span className="absolute top-3 left-3 bg-black text-white text-xs px-3 py-1 rounded-full">
-            {Math.round(product.discountPercentage)}% OFF
-          </span>
         </div>
 
         <div className="p-4">
           <p className="text-xs text-gray-500 capitalize">{product.category}</p>
 
-          <h3 className="font-semibold mt-2 truncate">{product.title}</h3>
+          <h3 className="font-semibold text-base line-clamp-2 min-h-12">
+            {product.title}
+          </h3>
 
-          <p className="text-sm text-gray-500 mt-2">
-            Rating: {product.rating} / 5
-          </p>
+          <div className="flex items-center gap-2 text-sm">
+            {product.reviewCount > 0 ? (
+              <>
+                <FaStar className="text-yellow-500" />
+
+                <span className="font-medium">
+                  {Number(product.rating).toFixed(1)}
+                </span>
+
+                <span className="text-gray-500">
+                  ({product.reviewCount} reviews)
+                </span>
+              </>
+            ) : (
+              <span className="text-gray-400">No ratings yet</span>
+            )}
+          </div>
 
           <p className="text-xl font-bold mt-3">{formatPrice(product.price)}</p>
 

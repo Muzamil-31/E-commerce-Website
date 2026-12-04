@@ -1,6 +1,6 @@
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import { Link } from "react-router-dom";
-
+import ProductPolicyFields from "./ProductPolicyFields";
 import { productValidation } from "../../../validation/productValidation";
 import { useCategories } from "../../../hooks/useProducts";
 
@@ -28,6 +28,10 @@ function ProductForm({
     discountPercentage: product?.discountPercentage ?? 0,
     thumbnail: product?.thumbnail || "",
     images: product?.images?.join("\n") || "",
+    // Additional product information
+    shippingInformation: product?.shippingInformation || "",
+    warrantyInformation: product?.warrantyInformation || "",
+    returnPolicy: product?.returnPolicy || "",
   };
 
   const handleSubmit = async (values) => {
@@ -43,6 +47,11 @@ function ProductForm({
       price: Number(values.price),
       stock: Number(values.stock),
       discountPercentage: Number(values.discountPercentage),
+
+      // Shipping, Warranty and Return Policy
+      shippingInformation: values.shippingInformation.trim(),
+      warrantyInformation: values.warrantyInformation.trim(),
+      returnPolicy: values.returnPolicy.trim(),
 
       images: [...new Set([values.thumbnail, ...imageUrls])],
     };
@@ -204,7 +213,7 @@ function ProductForm({
             >
               Cancel
             </Link>
-
+            <ProductPolicyFields />
             <button
               type="submit"
               disabled={

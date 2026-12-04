@@ -10,10 +10,15 @@ export function useProducts() {
   return useQuery({
     queryKey: ["products"],
     queryFn: getProducts,
+
     staleTime: 60 * 1000,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: "always",
-    refetchOnReconnect: "always",
+    gcTime: 10 * 60 * 1000,
+
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+
+    retry: 1,
   });
 }
 

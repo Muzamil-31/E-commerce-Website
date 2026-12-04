@@ -1,20 +1,17 @@
 import { Link } from "react-router-dom";
-import { useProducts } from "../../../hooks/useProducts";
+
+import { useRatedProducts } from "../../../hooks/useRatedProducts";
 import ProductGrid from "../../products/ProductGrid";
-import Loader from "../../common/Loader";
+import ProductCardSkeleton from "../../products/ProductCardSkeleton";
+import ErrorMessage from "../../common/ErrorMessage";
 
 function FeaturedProducts() {
-  const { data: products = [], isPending, isError } = useProducts();
-
- if (isPending) {
-  return <Loader message="Loading featured products..." />;
-}
-
-  if (isError) {
-    return (
-      <p className="text-center text-red-500 py-10">Failed to load products.</p>
-    );
-  }
+  const {
+    data: products = [],
+    isPending,
+    isError,
+    refetch,
+  } = useRatedProducts();
 
   const featuredProducts = [...products]
     .sort((a, b) => b.rating - a.rating)
@@ -30,7 +27,21 @@ function FeaturedProducts() {
         </Link>
       </div>
 
-      <ProductGrid products={featuredProducts} />
+      {isPending ? (
+        <div
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"
+          role="status"
+          aria-label="Loading featured products"
+        >
+          {Array.from({ length: 8 }, (_, index) => (
+            <ProductCardSkeleton key={index} />
+          ))}
+        </div>
+      ) : isError ? (
+        <ErrorMessage message="Failed to load products." onRetry={refetch} />
+      ) : (
+        <ProductGrid products={featuredProducts} />
+      )}
     </section>
   );
 }

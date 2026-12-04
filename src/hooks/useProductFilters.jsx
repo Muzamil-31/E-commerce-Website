@@ -40,11 +40,15 @@ export function useProductFilters(products = []) {
 
       const matchesPrice = product.price <= maxPrice;
 
-      const matchesRating = product.rating >= rating;
+      // Filter using approved customer ratings
+      const matchesRating =
+        Number(rating) === 0 ||
+        (product.reviewCount > 0 && product.rating >= Number(rating));
 
       return matchesSearch && matchesCategory && matchesPrice && matchesRating;
     });
 
+    // Sort filtered products
     return filteredProducts.sort((a, b) => {
       switch (sort) {
         case "price-low":

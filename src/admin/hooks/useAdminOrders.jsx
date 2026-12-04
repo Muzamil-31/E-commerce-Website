@@ -53,7 +53,9 @@ export function useUpdateOrderStatus() {
           queryKey: ["admin-customer"],
         }),
       ]);
-
+      await queryClient.invalidateQueries({
+        queryKey: ["reviews", "eligibility"],
+      });
       toast.success("Order status updated successfully");
     },
 

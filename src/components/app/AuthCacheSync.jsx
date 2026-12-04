@@ -28,9 +28,20 @@ function AuthCacheSync() {
       ];
 
       const filters = {
-        predicate: (query) =>
-          privateKeys.includes(query.queryKey[0]) &&
-          query.queryKey[1] === oldUid,
+        predicate: (query) => {
+          const [key, type, userId] = query.queryKey;
+
+          // Private order and admin queries
+          const isPrivateQuery = privateKeys.includes(key) && type === oldUid;
+
+          // Private review queries
+          const isPrivateReview =
+            key === "reviews" &&
+            ["customer", "eligibility", "admin"].includes(type) &&
+            userId === oldUid;
+
+          return isPrivateQuery || isPrivateReview;
+        },
       };
 
       void queryClient.cancelQueries(filters);

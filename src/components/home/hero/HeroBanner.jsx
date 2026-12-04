@@ -5,7 +5,7 @@ import "./HeroBanner.css";
 const slides = [
   {
     id: 1,
-    image: "/images/banners/banner1.jpg",
+    image: "/images/banners/banner1.webp",
     subtitle: "NEW COLLECTION",
     title: "Upgrade Your Everyday",
     description: "Discover premium products at exceptional prices.",
@@ -14,7 +14,7 @@ const slides = [
   },
   {
     id: 2,
-    image: "/images/banners/banner2.jpg",
+    image: "/images/banners/banner2.webp",
     subtitle: "DISCOVER SOMETHING NEW",
     title: "Style Meets Technology",
     description: "Explore the latest technology and accessories.",
@@ -23,7 +23,7 @@ const slides = [
   },
   {
     id: 3,
-    image: "/images/banners/banner3.jpg",
+    image: "/images/banners/banner3.webp",
     subtitle: "EXCLUSIVE COLLECTION",
     title: "Elevate Your Lifestyle",
     description: "Shop your favourite products in one place.",
@@ -58,21 +58,19 @@ function HeroBanner() {
   const slide = slides[currentSlide];
 
   return (
-    <section className="relative w-full h-[450px] md:h-[550px] lg:h-[650px] overflow-hidden bg-black">
+    <section className="relative w-full h-[450px] md:h-[550px] lg:h-[700px] overflow-hidden bg-black">
       {/* Background Images */}
-      {slides.map((item, index) => (
+      {slides.map((slide, index) => (
         <div
-          key={item.id}
-          className={`hero-slide ${index === currentSlide ? "active" : ""}`}
+          key={slide.id}
+          className={`hero-slide ${currentSlide === index ? "active" : ""}`}
         >
           <img
             src={slide.image}
             alt={slide.title}
-            width={1920}
-            height={1080}
+            className="hero-image"
             loading={index === 0 ? "eager" : "lazy"}
             fetchPriority={index === 0 ? "high" : "low"}
-            className="absolute inset-0 w-full h-full object-cover"
           />
         </div>
       ))}

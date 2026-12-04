@@ -45,4 +45,19 @@ export const productValidation = Yup.object({
         .every((url) => /^https?:\/\/\S+$/i.test(url));
     },
   ),
+  //Add these properties inside your existing Yup validation schema:
+  shippingInformation: Yup.string()
+    .trim()
+    .max(200, "Shipping information is too long")
+    .required("Shipping information is required"),
+
+  warrantyInformation: Yup.string()
+    .trim()
+    .max(200, "Warranty information is too long")
+    .required("Warranty information is required"),
+
+  returnPolicy: Yup.string()
+    .trim()
+    .max(200, "Return policy is too long")
+    .required("Return policy is required"),
 });

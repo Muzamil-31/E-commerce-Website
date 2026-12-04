@@ -4,7 +4,9 @@ import QuantitySelector from "../cart/QuantitySelector";
 import { useCart } from "../../hooks/useCart";
 import { useWishlist } from "../../hooks/useWishlist";
 import toast from "react-hot-toast";
-
+import ProductPolicies from "./ProductPolicies";
+import { useProductRating } from "../../hooks/useProductRating";
+import RatingStars from "./reviews/RatingStars";
 function ProductInfo({ product }) {
   const [quantity, setQuantity] = useState(1);
 
@@ -12,7 +14,12 @@ function ProductInfo({ product }) {
   const { toggleWishlist, isInWishlist } = useWishlist();
 
   const saved = isInWishlist(product.id);
-
+  const {
+    averageRating,
+    totalReviews,
+    isPending: ratingLoading,
+    isError: ratingError,
+  } = useProductRating(product.id);
   // Add to Cart
   function handleAddToCart() {
     const existing = cart.find((item) => item.id === product.id);
@@ -48,13 +55,25 @@ function ProductInfo({ product }) {
       </p>
 
       <div className="flex flex-wrap items-center gap-4 mt-4">
-        <span className="text-yellow-500 font-semibold">
-          ★ {product.rating} / 5
-        </span>
+        <div className="flex flex-wrap items-center gap-2 min-h-7">
+          {ratingLoading ? (
+            <span className="text-sm text-gray-500">Loading ratings...</span>
+          ) : ratingError ? (
+            <span className="text-sm text-gray-500">Ratings unavailable</span>
+          ) : totalReviews > 0 ? (
+            <>
+              <RatingStars rating={averageRating} />
 
-        <span className="text-sm text-gray-500">
-          ({product.reviews?.length || 0} reviews)
-        </span>
+              <span className="text-sm text-gray-500">
+                ({totalReviews} reviews)
+              </span>
+            </>
+          ) : (
+            <span className="text-sm text-gray-500">
+              No customer ratings yet
+            </span>
+          )}
+        </div>
 
         <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">
           {Math.round(product.discountPercentage)}% OFF
@@ -109,17 +128,7 @@ function ProductInfo({ product }) {
       </button>
 
       <div className="border-t border-gray-200 mt-8 pt-6 space-y-3 text-sm text-gray-600">
-        <p>
-          <strong>Shipping:</strong> {product.shippingInformation}
-        </p>
-
-        <p>
-          <strong>Warranty:</strong> {product.warrantyInformation}
-        </p>
-
-        <p>
-          <strong>Return Policy:</strong> {product.returnPolicy}
-        </p>
+        <ProductPolicies product={product} />
       </div>
     </div>
   );

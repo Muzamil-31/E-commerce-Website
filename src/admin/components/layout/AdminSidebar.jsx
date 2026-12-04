@@ -1,18 +1,58 @@
 import { NavLink, Link } from "react-router-dom";
+import {
+  FiGrid,
+  FiPackage,
+  FiLayers,
+  FiShoppingBag,
+  FiUsers,
+  FiArchive,
+  FiMessageSquare,
+  FiShoppingCart,
+  FiX,
+} from "react-icons/fi";
 
-const adminLinks = [
-  { name: "Dashboard", path: "/admin" },
-  { name: "Products", path: "/admin/products" },
-  { name: "Categories", path: "/admin/categories" },
-  { name: "Orders", path: "/admin/orders" },
-  { name: "Customers", path: "/admin/customers" },
-  { name: "Inventory", path: "/admin/inventory" },
+const navLinks = [
+  {
+    name: "Dashboard",
+    path: "/admin",
+    icon: FiGrid,
+  },
+  {
+    name: "Products",
+    path: "/admin/products",
+    icon: FiPackage,
+  },
+  {
+    name: "Categories",
+    path: "/admin/categories",
+    icon: FiLayers,
+  },
+  {
+    name: "Orders",
+    path: "/admin/orders",
+    icon: FiShoppingBag,
+  },
+  {
+    name: "Customers",
+    path: "/admin/customers",
+    icon: FiUsers,
+  },
+  {
+    name: "Inventory",
+    path: "/admin/inventory",
+    icon: FiArchive,
+  },
+  {
+    name: "Reviews",
+    path: "/admin/reviews",
+    icon: FiMessageSquare,
+  },
 ];
 
 function AdminSidebar({ isOpen, onClose }) {
   return (
     <>
-      {/* Mobile Overlay */}
+      {/* Mobile overlay */}
       {isOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-40 lg:hidden"
@@ -21,48 +61,63 @@ function AdminSidebar({ isOpen, onClose }) {
       )}
 
       <aside
-        className={`fixed top-0 left-0 h-screen w-64 bg-neutral-900
-        text-white z-50 flex flex-col transition-transform
-        duration-300 lg:translate-x-0
-        ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed top-0 left-0 h-screen w-64 bg-black
+          text-white z-50 flex flex-col transition-transform
+          duration-300
+          ${isOpen ? "translate-x-0" : "-translate-x-full"}
+          lg:translate-x-0`}
       >
-        {/* Logo */}
-        <div className="p-6 border-b border-neutral-700">
-          <h1 className="text-2xl font-bold">ShopNest</h1>
+        {/* Sidebar header */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-800">
+          <div>
+            <h1 className="text-2xl font-bold">ShopNest</h1>
 
-          <p className="text-xs text-gray-400 mt-1">ADMIN PANEL</p>
+            <p className="text-sm text-gray-400 mt-1">Admin Dashboard</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close sidebar"
+            className="lg:hidden"
+          >
+            <FiX size={24} />
+          </button>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-          {adminLinks.map((link) => (
+        <nav className="flex-1 overflow-y-auto p-4 space-y-2">
+          {navLinks.map(({ name, path, icon: Icon }) => (
             <NavLink
-              key={link.path}
-              to={link.path}
-              end={link.path === "/admin"}
+              key={path}
+              to={path}
+              end={path === "/admin"}
               onClick={onClose}
               className={({ isActive }) =>
-                `block px-4 py-3 rounded-lg transition-colors
-                ${
+                `flex items-center gap-3 px-4 py-3 rounded-lg
+                transition-colors ${
                   isActive
                     ? "bg-white text-black font-semibold"
-                    : "text-gray-300 hover:bg-neutral-800"
+                    : "text-gray-300 hover:bg-gray-800 hover:text-white"
                 }`
               }
             >
-              {link.name}
+              <Icon size={20} />
+
+              <span>{name}</span>
             </NavLink>
           ))}
         </nav>
 
-        {/* Customer Website */}
-        <div className="p-4 border-t border-neutral-700">
+        {/* View Store */}
+        <div className="p-4 border-t border-gray-800">
           <Link
             to="/"
-            className="block px-4 py-3 text-gray-300
-            hover:bg-neutral-800 rounded-lg"
+            className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800"
           >
-            ← View Store
+            <FiShoppingCart size={20} />
+
+            <span>View Store</span>
           </Link>
         </div>
       </aside>
