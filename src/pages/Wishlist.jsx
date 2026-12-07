@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useWishlist } from "../hooks/useWishlist";
 import WishlistItem from "../components/wishlist/WishlistItem";
 import SEO from "../components/common/SEO";
+import { FiHeart } from "react-icons/fi";
 function Wishlist() {
   const { wishlist, wishlistCount } = useWishlist();
 
@@ -9,7 +10,10 @@ function Wishlist() {
     return (
       <section className="text-center py-24 px-6">
         <SEO title="Admin Dashboard" noIndex />
-        <span className="text-6xl text-gray-400">♡</span>
+        <FiHeart
+          aria-hidden="true"
+          className="mx-auto text-6xl text-gray-400"
+        />
 
         <h1 className="text-3xl font-bold mt-5">Your Wishlist is Empty</h1>
 
@@ -27,7 +31,10 @@ function Wishlist() {
 
   return (
     <section className="max-w-7xl mx-auto px-6 py-12">
-      <h1 className="text-3xl font-bold">My Wishlist</h1>
+      <h1 className="flex items-center gap-3 text-3xl font-bold">
+        <FiHeart aria-hidden="true" />
+        My Wishlist
+      </h1>
 
       <p className="text-gray-500 mt-2 mb-8">{wishlistCount} saved products</p>
 

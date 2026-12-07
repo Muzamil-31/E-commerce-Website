@@ -3,7 +3,7 @@ import { useCart } from "../hooks/useCart";
 import SEO from "../components/common/SEO";
 import CartItem from "../components/cart/CartItem";
 import CartSummary from "../components/cart/CartSummary";
-
+import { FiShoppingCart } from "react-icons/fi";
 function Cart() {
   const { cart, cartCount, clearCart } = useCart();
 
@@ -31,7 +31,10 @@ function Cart() {
     <section className="max-w-7xl mx-auto px-6 py-12">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold">Shopping Cart</h1>
+          <h1 className="flex items-center gap-3 text-3xl font-bold mb-6">
+            <FiShoppingCart aria-hidden="true" />
+            Shopping Cart
+          </h1>
 
           <p className="text-gray-500 mt-2">{cartCount} items in your cart</p>
         </div>

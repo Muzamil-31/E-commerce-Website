@@ -7,6 +7,8 @@ function ProductSort({ sort, setSort }) {
     >
       <option value="">Default Sorting</option>
 
+      <option value="newest">Newest Arrivals</option>
+
       <option value="price-low">Price: Low to High</option>
 
       <option value="price-high">Price: High to Low</option>

@@ -12,7 +12,7 @@ import ProductSort from "../components/products/ProductSort";
 import SearchBar from "../components/products/SearchBar";
 import Pagination from "../components/common/Pagination";
 import Loader from "../components/common/Loader";
-
+import { COLLECTIONS } from "../config/collections";
 function Products() {
   const {
     data: products = [],
@@ -37,6 +37,9 @@ function Products() {
     setSort,
     sortedProducts,
     resetFilters,
+    offersOnly,
+    collection,
+    topRatedOnly,
   } = useProductFilters(products);
 
   const { currentPage, setCurrentPage, totalPages, paginatedItems } =
@@ -44,7 +47,17 @@ function Products() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, category, maxPrice, rating, sort, setCurrentPage]);
+  }, [
+    search,
+    category,
+    maxPrice,
+    rating,
+    sort,
+    offersOnly,
+    collection,
+    topRatedOnly,
+    setCurrentPage,
+  ]);
 
   function handlePageChange(page) {
     setCurrentPage(page);
@@ -67,8 +80,14 @@ function Products() {
         title={category ? category.replaceAll("-", " ") : "All Products"}
         description="Browse the ShopNest product collection and discover electronics, fashion and lifestyle essentials."
       />
-      <h1 className="text-3xl font-bold capitalize">
-        {category ? category.replaceAll("-", " ") : "All Products"}
+      <h1 className="text-3xl font-bold">
+        {category
+          ? category.replaceAll("-", " ")
+          : topRatedOnly
+            ? "Top Rated Products"
+            : offersOnly
+              ? "Exclusive Offers"
+              : COLLECTIONS[collection]?.title || "All Products"}
       </h1>
 
       <p className="text-gray-500 mt-2 mb-8">

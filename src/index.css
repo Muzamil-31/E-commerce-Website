@@ -1,7 +1,23 @@
 @import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500;600&display=swap");
 
 body {
-  font-family: Arial, sans-serif;
+  font-family:  "Bodoni Moda", Didot, serif;
+}
+.luxury-logo {
+  font-family: "Bodoni Moda", Didot, serif;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+/* Navbar search input */
+.navbar-search-input,
+.navbar-search-input:focus,
+.navbar-search-input:focus-visible,
+.navbar-search-input:active {
+  outline: none;
+  border: none;
+  box-shadow: none;
 }
 /* Keyboard accessibility */
 :focus-visible {

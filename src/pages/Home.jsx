@@ -1,9 +1,12 @@
 import HeroBanner from "../components/home/hero/HeroBanner";
 import Categories from "../components/home/categories/Categories";
-import FeaturedProducts from "../components/home/featured/FeaturedProducts";
-import ServiceHighlights from "../components/home/services/ServiceHighlights";
+import ShoppingBenefits from "../components/home/benefits/ShoppingBenefits"
 import BrandLogos from "../components/home/brands/BrandLogos";
 import SEO from "../components/common/SEO";
+import NewArrivals from "../components/home/arrivals/NewArrivals";
+import CollectionBanner from "../components/home/collections/CollectionBanner";
+import ExclusiveOffers from "../components/home/offers/ExclusiveOffers";
+import TopRatedProducts from "../components/home/topRated/TopRatedProducts";
 function Home() {
   return (
     <>
@@ -11,8 +14,12 @@ function Home() {
       <HeroBanner />
       <BrandLogos />
       <Categories />
-      <FeaturedProducts />
-      <ServiceHighlights />
+      <ExclusiveOffers />
+      <NewArrivals />
+      <CollectionBanner />
+      <TopRatedProducts />
+      <ShoppingBenefits />
+      
     </>
   );
 }

@@ -3,6 +3,7 @@ import { useCart } from "../../hooks/useCart";
 import { formatPrice } from "../../utils/formatPrice";
 import QuantitySelector from "./QuantitySelector";
 import toast from "react-hot-toast";
+import { FiTrash2 } from "react-icons/fi";
 function CartItem({ item }) {
   const { removeFromCart, updateQuantity } = useCart();
   function handleRemove() {
@@ -47,8 +48,9 @@ function CartItem({ item }) {
 
         <button
           onClick={handleRemove}
-          className="text-red-500 text-sm hover:underline mt-4 cursor-pointer"
+          className="inline-flex items-center gap-2 text-red-500 text-sm hover:underline mt-4 cursor-pointer"
         >
+          <FiTrash2 aria-hidden="true" />
           Remove
         </button>
       </div>

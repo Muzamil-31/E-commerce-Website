@@ -7,7 +7,8 @@ import toast from "react-hot-toast";
 import ProductPolicies from "./ProductPolicies";
 import { useProductRating } from "../../hooks/useProductRating";
 import RatingStars from "./reviews/RatingStars";
-
+import { FiShoppingCart, FiHeart } from "react-icons/fi";
+import { FaHeart } from "react-icons/fa";
 function ProductInfo({ product }) {
   const [quantity, setQuantity] = useState(1);
 
@@ -143,8 +144,10 @@ function ProductInfo({ product }) {
         type="button"
         onClick={handleAddToCart}
         disabled={product.stock <= 0}
-        className="w-full bg-black text-white py-3 rounded-lg mt-6 hover:bg-gray-800 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+        className="w-full flex items-center justify-center gap-2 bg-black text-white py-3 rounded-lg mt-6 hover:bg-gray-800 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
       >
+        <FiShoppingCart size={20} aria-hidden="true" />
+
         {product.stock > 0 ? "Add to Cart" : "Out of Stock"}
       </button>
 
@@ -153,9 +156,15 @@ function ProductInfo({ product }) {
         type="button"
         onClick={handleWishlist}
         aria-pressed={saved}
-        className="w-full border border-gray-300 py-3 rounded-lg mt-3 hover:bg-gray-100 cursor-pointer"
+        className="w-full flex items-center justify-center gap-2 border border-gray-300 py-3 rounded-lg mt-3 hover:bg-gray-100 cursor-pointer"
       >
-        {saved ? "♥ Remove from Wishlist" : "♡ Add to Wishlist"}
+        {saved ? (
+          <FaHeart size={20} className="text-red-500" aria-hidden="true" />
+        ) : (
+          <FiHeart size={20} aria-hidden="true" />
+        )}
+
+        {saved ? "Remove from Wishlist" : "Add to Wishlist"}
       </button>
 
       {/* Product Policies */}

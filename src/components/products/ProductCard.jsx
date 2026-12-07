@@ -4,8 +4,13 @@ import { useWishlist } from "../../hooks/useWishlist";
 import toast from "react-hot-toast";
 import { memo } from "react";
 import { FaStar } from "react-icons/fa";
-
-function ProductCard({ product }) {
+import { FiHeart } from "react-icons/fi";
+import { FaHeart } from "react-icons/fa";
+function ProductCard({
+  product,
+  showNewBadge = false,
+  showTopRatedBadge = false,
+}) {
   const { toggleWishlist, isInWishlist } = useWishlist();
 
   const saved = isInWishlist(product.id);
@@ -26,17 +31,28 @@ function ProductCard({ product }) {
 
   return (
     <div className="relative h-full flex flex-col border border-gray-200 rounded-xl overflow-hidden hover:shadow-lg transition-shadow">
+      {/* New Arrival Badge */}
+      {/* Product Badge */}
+      {(showNewBadge || showTopRatedBadge) && (
+        <span className="absolute top-3 left-3 z-10 bg-black text-white text-[10px] font-medium tracking-wider px-3 py-1.5">
+          {showTopRatedBadge ? "TOP RATED" : "NEW"}
+        </span>
+      )}
       {/* Wishlist Button */}
       <button
         type="button"
         onClick={handleWishlist}
         aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
         aria-pressed={saved}
-        className={`absolute top-3 right-3 z-10 bg-white w-10 h-10 rounded-full shadow text-2xl cursor-pointer ${
+        className={`absolute top-3 right-3 z-10 bg-white w-10 h-10 rounded-full shadow text-2xl cursor-pointer flex items-center justify-center ${
           saved ? "text-red-500" : "text-gray-500"
         }`}
       >
-        {saved ? "♥" : "♡"}
+        {saved ? (
+          <FaHeart size={20} aria-hidden="true" />
+        ) : (
+          <FiHeart size={20} aria-hidden="true" />
+        )}
       </button>
 
       <Link to={`/products/${product.id}`} className="flex flex-col flex-1">

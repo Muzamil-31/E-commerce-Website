@@ -3,6 +3,7 @@ import { useWishlist } from "../../hooks/useWishlist";
 import { useCart } from "../../hooks/useCart";
 import { formatPrice } from "../../utils/formatPrice";
 import toast from "react-hot-toast";
+import { FiShoppingCart, FiTrash2 } from "react-icons/fi";
 
 function WishlistItem({ product }) {
   const { removeFromWishlist } = useWishlist();
@@ -55,8 +56,9 @@ function WishlistItem({ product }) {
         <button
           onClick={handleAddToCart}
           disabled={product.stock <= 0 || stockLimitReached}
-          className="w-full bg-black text-white py-2 rounded-lg mt-4 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex w-full items-center justify-center gap-2 bg-black text-white py-2 rounded-lg mt-4 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
+          <FiShoppingCart aria-hidden="true" />
           {product.stock <= 0
             ? "Out of Stock"
             : stockLimitReached
@@ -67,8 +69,9 @@ function WishlistItem({ product }) {
         {/* Remove from Wishlist */}
         <button
           onClick={handleRemove}
-          className="w-full text-red-500 text-sm mt-3 hover:underline cursor-pointer"
+          className="inline-flex w-full items-center justify-center gap-2 text-red-500 text-sm mt-3 hover:underline cursor-pointer"
         >
+          <FiTrash2 aria-hidden="true" />
           Remove from Wishlist
         </button>
       </div>
