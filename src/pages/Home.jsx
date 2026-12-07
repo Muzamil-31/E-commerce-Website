@@ -7,6 +7,7 @@ import NewArrivals from "../components/home/arrivals/NewArrivals";
 import CollectionBanner from "../components/home/collections/CollectionBanner";
 import ExclusiveOffers from "../components/home/offers/ExclusiveOffers";
 import TopRatedProducts from "../components/home/topRated/TopRatedProducts";
+import Newsletter from "../components/home/newsletter/Newsletter";
 function Home() {
   return (
     <>
@@ -19,6 +20,7 @@ function Home() {
       <CollectionBanner />
       <TopRatedProducts />
       <ShoppingBenefits />
+      <Newsletter />
       
     </>
   );
