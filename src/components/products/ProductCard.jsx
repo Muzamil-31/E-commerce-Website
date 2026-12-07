@@ -4,10 +4,19 @@ import { useWishlist } from "../../hooks/useWishlist";
 import toast from "react-hot-toast";
 import { memo } from "react";
 import { FaStar } from "react-icons/fa";
+
 function ProductCard({ product }) {
   const { toggleWishlist, isInWishlist } = useWishlist();
 
   const saved = isInWishlist(product.id);
+
+  const discount = Number(product.discountPercentage) || 0;
+
+  const hasDiscount = discount > 0 && discount < 100;
+
+  const originalPrice = hasDiscount
+    ? product.price / (1 - discount / 100)
+    : product.price;
 
   function handleWishlist() {
     toggleWishlist(product);
@@ -16,9 +25,10 @@ function ProductCard({ product }) {
   }
 
   return (
-    <div className="relative border border-gray-200 rounded-xl overflow-hidden hover:shadow-lg transition">
+    <div className="relative h-full flex flex-col border border-gray-200 rounded-xl overflow-hidden hover:shadow-lg transition-shadow">
       {/* Wishlist Button */}
       <button
+        type="button"
         onClick={handleWishlist}
         aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
         aria-pressed={saved}
@@ -29,7 +39,8 @@ function ProductCard({ product }) {
         {saved ? "♥" : "♡"}
       </button>
 
-      <Link to={`/products/${product.id}`}>
+      <Link to={`/products/${product.id}`} className="flex flex-col flex-1">
+        {/* Product Image */}
         <div className="relative aspect-square bg-gray-100 overflow-hidden">
           <img
             src={product.thumbnail}
@@ -42,14 +53,16 @@ function ProductCard({ product }) {
           />
         </div>
 
-        <div className="p-4">
+        {/* Product Content */}
+        <div className="p-4 flex flex-col flex-1">
           <p className="text-xs text-gray-500 capitalize">{product.category}</p>
 
           <h3 className="font-semibold text-base line-clamp-2 min-h-12">
             {product.title}
           </h3>
 
-          <div className="flex items-center gap-2 text-sm">
+          {/* Product Rating */}
+          <div className="flex items-center gap-2 text-sm min-h-6">
             {product.reviewCount > 0 ? (
               <>
                 <FaStar className="text-yellow-500" aria-hidden="true" />
@@ -67,10 +80,34 @@ function ProductCard({ product }) {
             )}
           </div>
 
-          <p className="text-xl font-bold mt-3">{formatPrice(product.price)}</p>
+          {/* Product Price */}
+          <div className="mt-3">
+            {/* Original Price and Discount */}
+            <div className="flex items-center flex-wrap gap-2 min-h-6">
+              {hasDiscount && (
+                <>
+                  <span className="text-sm text-gray-500 line-through">
+                    {formatPrice(originalPrice)}
+                  </span>
 
-          <div className="mt-4 bg-black text-white text-center py-2 rounded-lg hover:bg-gray-800">
-            View Product
+                  <span className="text-xs text-green-700 font-semibold">
+                    {Math.round(discount)}% OFF
+                  </span>
+                </>
+              )}
+            </div>
+
+            {/* Discounted Price */}
+            <p className="text-xl font-bold text-black">
+              {formatPrice(product.price)}
+            </p>
+          </div>
+
+          {/* View Product */}
+          <div className="mt-auto pt-4">
+            <div className="bg-black text-white text-center py-2 rounded-lg hover:bg-gray-800 transition-colors">
+              View Product
+            </div>
           </div>
         </div>
       </Link>

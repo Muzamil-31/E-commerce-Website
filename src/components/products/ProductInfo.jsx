@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import ProductPolicies from "./ProductPolicies";
 import { useProductRating } from "../../hooks/useProductRating";
 import RatingStars from "./reviews/RatingStars";
+
 function ProductInfo({ product }) {
   const [quantity, setQuantity] = useState(1);
 
@@ -14,12 +15,23 @@ function ProductInfo({ product }) {
   const { toggleWishlist, isInWishlist } = useWishlist();
 
   const saved = isInWishlist(product.id);
+
+  // Discount Calculation
+  const discount = Number(product.discountPercentage) || 0;
+
+  const hasDiscount = discount > 0 && discount < 100;
+
+  const originalPrice = hasDiscount
+    ? product.price / (1 - discount / 100)
+    : product.price;
+
   const {
     averageRating,
     totalReviews,
     isPending: ratingLoading,
     isError: ratingError,
   } = useProductRating(product.id);
+
   // Add to Cart
   function handleAddToCart() {
     const existing = cart.find((item) => item.id === product.id);
@@ -54,38 +66,52 @@ function ProductInfo({ product }) {
         Brand: {product.brand || "Not specified"}
       </p>
 
-      <div className="flex flex-wrap items-center gap-4 mt-4">
-        <div className="flex flex-wrap items-center gap-2 min-h-7">
-          {ratingLoading ? (
-            <span className="text-sm text-gray-500">Loading ratings...</span>
-          ) : ratingError ? (
-            <span className="text-sm text-gray-500">Ratings unavailable</span>
-          ) : totalReviews > 0 ? (
-            <>
-              <RatingStars rating={averageRating} />
+      {/* Product Rating */}
+      <div className="flex flex-wrap items-center gap-2 min-h-7 mt-4">
+        {ratingLoading ? (
+          <span className="text-sm text-gray-500">Loading ratings...</span>
+        ) : ratingError ? (
+          <span className="text-sm text-gray-500">Ratings unavailable</span>
+        ) : totalReviews > 0 ? (
+          <>
+            <RatingStars rating={averageRating} />
 
-              <span className="text-sm text-gray-500">
-                ({totalReviews} reviews)
-              </span>
-            </>
-          ) : (
             <span className="text-sm text-gray-500">
-              No customer ratings yet
+              ({totalReviews} reviews)
             </span>
-          )}
-        </div>
-
-        <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">
-          {Math.round(product.discountPercentage)}% OFF
-        </span>
+          </>
+        ) : (
+          <span className="text-sm text-gray-500">No customer ratings yet</span>
+        )}
       </div>
 
-      <h2 className="text-3xl font-bold mt-6">{formatPrice(product.price)}</h2>
+      {/* Product Price */}
+      <div className="mt-6">
+        {/* Original Price and Discount */}
+        {hasDiscount && (
+          <div className="flex flex-wrap items-center gap-3 mb-2">
+            <span className="text-lg text-gray-500 line-through">
+              {formatPrice(originalPrice)}
+            </span>
 
+            <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-medium">
+              {Math.round(discount)}% OFF
+            </span>
+          </div>
+        )}
+
+        {/* Discounted Price */}
+        <p className="text-3xl font-bold text-black">
+          {formatPrice(product.price)}
+        </p>
+      </div>
+
+      {/* Product Description */}
       <p className="text-gray-600 leading-relaxed mt-6">
         {product.description}
       </p>
 
+      {/* Stock Status */}
       <p
         className={`mt-5 font-medium ${
           product.stock > 0 ? "text-green-600" : "text-red-600"
@@ -94,6 +120,7 @@ function ProductInfo({ product }) {
         {product.stock > 0 ? `${product.stock} items in stock` : "Out of Stock"}
       </p>
 
+      {/* Quantity Selector */}
       {product.stock > 0 && (
         <div className="mt-6">
           <p className="font-semibold mb-3">Quantity</p>
@@ -106,12 +133,14 @@ function ProductInfo({ product }) {
         </div>
       )}
 
+      {/* Total Price */}
       <p className="font-semibold mt-5">
         Total: {formatPrice(product.price * (product.stock > 0 ? quantity : 0))}
       </p>
 
       {/* Add to Cart */}
       <button
+        type="button"
         onClick={handleAddToCart}
         disabled={product.stock <= 0}
         className="w-full bg-black text-white py-3 rounded-lg mt-6 hover:bg-gray-800 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
@@ -121,12 +150,15 @@ function ProductInfo({ product }) {
 
       {/* Wishlist */}
       <button
+        type="button"
         onClick={handleWishlist}
+        aria-pressed={saved}
         className="w-full border border-gray-300 py-3 rounded-lg mt-3 hover:bg-gray-100 cursor-pointer"
       >
         {saved ? "♥ Remove from Wishlist" : "♡ Add to Wishlist"}
       </button>
 
+      {/* Product Policies */}
       <div className="border-t border-gray-200 mt-8 pt-6 space-y-3 text-sm text-gray-600">
         <ProductPolicies product={product} />
       </div>
