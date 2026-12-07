@@ -1,8 +1,5 @@
 import {
   collection,
-  getDocs,
-  getDocsFromServer,
-  getDoc,
   doc,
   addDoc,
   updateDoc,
@@ -11,65 +8,100 @@ import {
 } from "firebase/firestore";
 
 import { db } from "../config/firebase";
+import { FIRESTORE_BASE_URL } from "../config/firestoreApi";
+import { mapFirestoreDocument } from "../utils/firestoreMapper";
 
-// Get all products
-export async function getProducts() {
-  const snapshot = await getDocsFromServer(collection(db, "products"));
+// Handle REST API response
+async function handleResponse(response) {
+  const data = await response.json();
 
-  return snapshot.docs.map((item) => ({
-    ...item.data(),
-    id: item.id,
-  }));
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message || `Request failed: ${response.status}`,
+    );
+  }
+
+  return data;
 }
 
-// Get single product
-export async function getProductById(id) {
-  const productRef = doc(db, "products", String(id));
+// GET - Fetch all products using REST API
+export async function getProducts({ signal } = {}) {
+  const products = [];
+  let pageToken = null;
 
-  const snapshot = await getDoc(productRef);
+  do {
+    const url = new URL(`${FIRESTORE_BASE_URL}/products`);
 
-  if (!snapshot.exists()) {
+    url.searchParams.set("pageSize", "100");
+
+    if (pageToken) {
+      url.searchParams.set("pageToken", pageToken);
+    }
+
+    const response = await fetch(url, {
+      method: "GET",
+      signal,
+    });
+
+    const data = await handleResponse(response);
+
+    products.push(...(data.documents || []).map(mapFirestoreDocument));
+
+    pageToken = data.nextPageToken || null;
+  } while (pageToken);
+
+  return products;
+}
+
+// GET - Fetch single product using REST API
+export async function getProductById(id, { signal } = {}) {
+  const response = await fetch(
+    `${FIRESTORE_BASE_URL}/products/${encodeURIComponent(id)}`,
+    {
+      method: "GET",
+      signal,
+    },
+  );
+
+  if (response.status === 404) {
     throw new Error("Product not found");
   }
 
-  return {
-    ...snapshot.data(),
-    id: snapshot.id,
-  };
+  const data = await handleResponse(response);
+
+  return mapFirestoreDocument(data);
 }
 
-// Get all categories
-export async function getCategories() {
-  const snapshot = await getDocs(collection(db, "categories"));
-
-  return snapshot.docs.map((item) => item.data().slug);
-}
-// Add product
-export async function addProduct(product) {
-  const productRef = await addDoc(collection(db, "products"), {
-    ...product,
+// CREATE - Add product using Firebase SDK
+export async function addProduct(productData) {
+  const docRef = await addDoc(collection(db, "products"), {
+    ...productData,
     rating: 0,
     reviews: [],
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
 
-  return productRef.id;
+  return docRef.id;
 }
 
-// Update product
-export async function updateProduct({ id, product }) {
+// UPDATE - Update product using Firebase SDK
+export async function updateProduct(id, productData) {
   const productRef = doc(db, "products", String(id));
 
   await updateDoc(productRef, {
-    ...product,
+    ...productData,
     updatedAt: serverTimestamp(),
   });
+
+  return id;
 }
 
-// Delete product
+// DELETE - Delete product using Firebase SDK
 export async function deleteProduct(id) {
   const productRef = doc(db, "products", String(id));
 
   await deleteDoc(productRef);
+
+  return id;
 }

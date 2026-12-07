@@ -33,12 +33,12 @@ function ProductCard({ product }) {
         <div className="relative aspect-square bg-gray-100 overflow-hidden">
           <img
             src={product.thumbnail}
-            alt={product.title}
+            alt=""
             loading="lazy"
             decoding="async"
             width={300}
             height={300}
-            className="w-full h-full object-contain transition-transform duration-300 hover:scale-105"
+            className="w-full h-full object-contain transition-transform duration-300 hover:scale-105 motion-reduce:transform-none"
           />
         </div>
 
@@ -52,7 +52,7 @@ function ProductCard({ product }) {
           <div className="flex items-center gap-2 text-sm">
             {product.reviewCount > 0 ? (
               <>
-                <FaStar className="text-yellow-500" />
+                <FaStar className="text-yellow-500" aria-hidden="true" />
 
                 <span className="font-medium">
                   {Number(product.rating).toFixed(1)}
@@ -63,7 +63,7 @@ function ProductCard({ product }) {
                 </span>
               </>
             ) : (
-              <span className="text-gray-400">No ratings yet</span>
+              <span className="text-gray-600">No ratings yet</span>
             )}
           </div>
 

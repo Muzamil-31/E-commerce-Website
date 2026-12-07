@@ -4,7 +4,7 @@ import { useRatedProducts } from "../hooks/useRatedProducts";
 import { useCategories } from "../hooks/useProducts";
 import { useProductFilters } from "../hooks/useProductFilters";
 import { usePagination } from "../hooks/usePagination";
-
+import SEO from "../components/common/SEO";
 import ErrorMessage from "../components/common/ErrorMessage";
 import ProductGrid from "../components/products/ProductGrid";
 import ProductFilter from "../components/products/ProductFilter";
@@ -63,6 +63,10 @@ function Products() {
 
   return (
     <section className="max-w-7xl mx-auto px-6 py-10">
+      <SEO
+        title={category ? category.replaceAll("-", " ") : "All Products"}
+        description="Browse the ShopNest product collection and discover electronics, fashion and lifestyle essentials."
+      />
       <h1 className="text-3xl font-bold capitalize">
         {category ? category.replaceAll("-", " ") : "All Products"}
       </h1>

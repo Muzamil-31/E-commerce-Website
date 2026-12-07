@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Formik, Form } from "formik";
 import { Link } from "react-router-dom";
 import * as Yup from "yup";
-
+import SEO from "../components/common/SEO";
 import { resetPassword } from "../services/authService";
 import FormInput from "../components/common/FormInput";
 
@@ -35,6 +35,7 @@ function ForgotPassword() {
 
   return (
     <section className="max-w-md mx-auto px-6 py-16">
+      <SEO title="Admin Dashboard" noIndex />
       <h1 className="text-3xl font-bold text-center">Forgot Password</h1>
 
       <p className="text-gray-500 text-center mt-3 mb-8">

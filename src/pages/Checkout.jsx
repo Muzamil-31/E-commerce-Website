@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-
+import SEO from "../components/common/SEO";
 import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
 import { usePlaceOrder } from "../hooks/useOrders";
@@ -46,6 +46,7 @@ function Checkout() {
         className="min-h-[50vh]
         flex flex-col items-center justify-center"
       >
+        <SEO title="Admin Dashboard" noIndex />
         <h1 className="text-2xl font-bold">Your cart is empty</h1>
 
         <p className="text-gray-500 mt-2">

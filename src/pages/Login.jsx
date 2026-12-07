@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Formik, Form } from "formik";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
-
+import SEO from "../components/common/SEO";
 import { loginUser, loginWithGoogle } from "../services/authService";
 
 import { loginValidation } from "../validation/loginValidation";
@@ -58,6 +58,7 @@ function Login() {
   }
   return (
     <section className="max-w-md mx-auto px-6 py-16">
+      <SEO title="Admin Dashboard" noIndex />
       <h1 className="text-3xl font-bold text-center">Welcome Back</h1>
 
       <p className="text-gray-500 text-center mt-2 mb-8">

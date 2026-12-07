@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-
+import SEO from "../components/common/SEO";
 import { useMyOrders } from "../hooks/useOrders";
 import { ORDER_STATUSES } from "../utils/orderStatus";
 
@@ -29,6 +29,7 @@ function MyOrders() {
 
   return (
     <section className="max-w-5xl mx-auto px-4 py-10">
+      <SEO title="Admin Dashboard" noIndex />
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold">My Orders</h1>

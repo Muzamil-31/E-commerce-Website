@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useCart } from "../hooks/useCart";
-
+import SEO from "../components/common/SEO";
 import CartItem from "../components/cart/CartItem";
 import CartSummary from "../components/cart/CartSummary";
 
@@ -10,6 +10,7 @@ function Cart() {
   if (cart.length === 0) {
     return (
       <section className="text-center py-24 px-6">
+        <SEO title="Admin Dashboard" noIndex />
         <h1 className="text-3xl font-bold">Your Cart is Empty</h1>
 
         <p className="text-gray-500 mt-4">

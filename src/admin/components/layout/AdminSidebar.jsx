@@ -115,7 +115,7 @@ function AdminSidebar({ isOpen, onClose }) {
             to="/"
             className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800"
           >
-            <FiShoppingCart size={20} />
+            <FiShoppingCart aria-hidden="true"  size={20} />
 
             <span>View Store</span>
           </Link>

@@ -4,7 +4,7 @@ import { useAuth } from "../hooks/useAuth";
 import { logoutUser } from "../services/authService";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
-
+import SEO from "../components/common/SEO";
 function Profile() {
   const { user, role, isAdmin } = useAuth();
   const navigate = useNavigate();
@@ -26,6 +26,7 @@ function Profile() {
 
   return (
     <section className="max-w-xl mx-auto px-6 py-16">
+      <SEO title="Admin Dashboard" noIndex />
       <h1 className="text-3xl font-bold mb-8">My Profile</h1>
 
       <div className="border border-gray-200 rounded-xl p-6 space-y-5">

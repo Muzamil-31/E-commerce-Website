@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom";
 import { useWishlist } from "../hooks/useWishlist";
 import WishlistItem from "../components/wishlist/WishlistItem";
-
+import SEO from "../components/common/SEO";
 function Wishlist() {
   const { wishlist, wishlistCount } = useWishlist();
 
   if (wishlist.length === 0) {
     return (
       <section className="text-center py-24 px-6">
+        <SEO title="Admin Dashboard" noIndex />
         <span className="text-6xl text-gray-400">♡</span>
 
         <h1 className="text-3xl font-bold mt-5">Your Wishlist is Empty</h1>
