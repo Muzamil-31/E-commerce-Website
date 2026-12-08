@@ -9,6 +9,7 @@ import {
   FiMessageSquare,
   FiShoppingCart,
   FiX,
+  FiCreditCard,
 } from "react-icons/fi";
 
 const navLinks = [
@@ -31,6 +32,11 @@ const navLinks = [
     name: "Orders",
     path: "/admin/orders",
     icon: FiShoppingBag,
+  },
+  {
+    name: "Payments",
+    path: "/admin/payments",
+    icon: FiCreditCard,
   },
   {
     name: "Customers",
@@ -115,7 +121,7 @@ function AdminSidebar({ isOpen, onClose }) {
             to="/"
             className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800"
           >
-            <FiShoppingCart aria-hidden="true"  size={20} />
+            <FiShoppingCart aria-hidden="true" size={20} />
 
             <span>View Store</span>
           </Link>

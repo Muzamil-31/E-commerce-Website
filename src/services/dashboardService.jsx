@@ -1,5 +1,7 @@
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../config/firebase";
+import { getAllPayments } from "./paymentService";
+import { calculatePaymentStats } from "../utils/calculatePaymentStats";
 
 export async function getDashboardStats() {
   const [productSnap, orderSnap, userSnap] = await Promise.all([
@@ -22,6 +24,9 @@ export async function getDashboardStats() {
     ...doc.data(),
     id: doc.id,
   }));
+
+  const payments = await getAllPayments();
+  const paymentStats = calculatePaymentStats(payments, orders);
 
   const totalProducts = products.length;
 
@@ -57,5 +62,6 @@ export async function getDashboardStats() {
     lowStockProducts,
     pendingOrders,
     recentOrders,
+    paymentStats,
   };
 }

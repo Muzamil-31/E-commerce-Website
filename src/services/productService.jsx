@@ -87,7 +87,8 @@ export async function addProduct(productData) {
 
 // UPDATE - Update product using Firebase SDK
 export async function updateProduct(id, productData) {
-  const productRef = doc(db, "products", String(id));
+ try {
+    const productRef = doc(db, "products", String(id));
 
   await updateDoc(productRef, {
     ...productData,
@@ -95,7 +96,15 @@ export async function updateProduct(id, productData) {
   });
 
   return id;
-}
+  
+} catch (error) {
+    console.error("Product Update Error:", {
+      code: error.code,
+      message: error.message,
+    });
+
+    throw error;
+  }}
 
 // DELETE - Delete product using Firebase SDK
 export async function deleteProduct(id) {

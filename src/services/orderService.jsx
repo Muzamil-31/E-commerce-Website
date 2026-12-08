@@ -10,11 +10,18 @@ import {
   runTransaction,
   serverTimestamp,
 } from "firebase/firestore";
-import { PAYMENT_METHODS } from "../utils/paymentMethods";
+
 import { db, auth } from "../config/firebase";
+
+import { PAYMENT_METHODS } from "../utils/paymentMethods";
+import { PAYMENT_STATUS } from "../utils/paymentStatus";
+
 import { NEXT_ORDER_STATUS, canCancelOrder } from "../utils/orderStatus";
 
+// ========================================
 // Place a new order
+// ========================================
+
 export async function placeOrder({ customer, cart }) {
   const user = auth.currentUser;
 
@@ -59,12 +66,22 @@ export async function placeOrder({ customer, cart }) {
 
       const product = snapshot.data();
 
+      // Validate quantity and stock
       if (
         !Number.isInteger(item.quantity) ||
         item.quantity <= 0 ||
         item.quantity > product.stock
       ) {
         throw new Error(`Insufficient stock for ${product.title}`);
+      }
+
+      // Validate product price
+      if (
+        typeof product.price !== "number" ||
+        !Number.isFinite(product.price) ||
+        product.price <= 0
+      ) {
+        throw new Error(`Invalid price for ${product.title}`);
       }
 
       if (item.price !== product.price) {
@@ -83,14 +100,19 @@ export async function placeOrder({ customer, cart }) {
     }),
   );
 
-  // Calculate total
-  const total = Number(
-    products
-      .reduce((sum, product) => sum + product.price * product.quantity, 0)
-      .toFixed(2),
+  // Calculate total in paise
+  const totalPaise = products.reduce(
+    (sum, product) => sum + Math.round(product.price * 100) * product.quantity,
+    0,
   );
 
-  // Prepare order
+  if (!Number.isSafeInteger(totalPaise) || totalPaise <= 0) {
+    throw new Error("Invalid order amount");
+  }
+
+  const total = totalPaise / 100;
+
+  // Prepare unpaid order
   const orderData = {
     userId: user.uid,
 
@@ -108,7 +130,8 @@ export async function placeOrder({ customer, cart }) {
     total,
 
     paymentMethod,
-    paymentStatus: "Pending",
+    paymentStatus: PAYMENT_STATUS.PENDING,
+
     status: "Placed",
   };
 
@@ -124,7 +147,11 @@ export async function placeOrder({ customer, cart }) {
     createdAt: new Date().toISOString(),
   };
 }
-// Get all customer orders
+
+// ========================================
+// Get all orders - Admin
+// ========================================
+
 export async function getAllOrders() {
   const orderQuery = query(
     collection(db, "orders"),
@@ -139,7 +166,10 @@ export async function getAllOrders() {
   }));
 }
 
+// ========================================
 // Update order status
+// ========================================
+
 export async function updateOrderStatus({ id, status }) {
   const orderRef = doc(db, "orders", String(id));
 
@@ -164,27 +194,58 @@ export async function updateOrderStatus({ id, status }) {
       throw new Error("Invalid order status transition");
     }
 
+    const isPrepaid = order.paymentMethod !== "Cash on Delivery";
+
+    const isPaid = order.paymentStatus === PAYMENT_STATUS.PAID;
+
+    // Prevent processing unpaid prepaid orders
     if (
-      ["Shipped", "Delivered"].includes(status) &&
-      order.paymentMethod !== "Cash on Delivery" &&
-      order.paymentStatus !== "Paid"
+      isPrepaid &&
+      !isPaid &&
+      ["Confirmed", "Processing", "Shipped", "Delivered"].includes(status)
     ) {
-      throw new Error("Please confirm the demo payment before shipping");
+      throw new Error("Payment must be verified before processing this order.");
     }
 
-    const paymentStatus =
-      status === "Delivered" && order.paymentMethod === "Cash on Delivery"
-        ? "Paid"
-        : order.paymentStatus;
+    // Check UPI payment before cancellation
+    if (status === "Cancelled" && order.paymentMethod === "UPI") {
+      const paymentRef = doc(db, "payments", String(id));
 
+      const paymentSnapshot = await transaction.get(paymentRef);
+
+      const paymentStatus = paymentSnapshot.data()?.paymentStatus;
+
+      if (
+        paymentStatus === PAYMENT_STATUS.VERIFICATION_PENDING ||
+        paymentStatus === PAYMENT_STATUS.PAID
+      ) {
+        throw new Error("Resolve the payment before cancelling this order.");
+      }
+    }
+
+    // Require actual COD collection confirmation
+    if (
+      status === "Delivered" &&
+      order.paymentMethod === "Cash on Delivery" &&
+      !isPaid
+    ) {
+      throw new Error(
+        "Confirm COD payment collection before completing delivery.",
+      );
+    }
+
+    // Update order status only
     transaction.update(orderRef, {
       status,
-      paymentStatus,
       updatedAt: serverTimestamp(),
     });
   });
 }
+
+// ========================================
 // Get a single order
+// ========================================
+
 export async function getOrderById(id) {
   const orderRef = doc(db, "orders", String(id));
 
@@ -199,7 +260,11 @@ export async function getOrderById(id) {
     id: snapshot.id,
   };
 }
+
+// ========================================
 // Fetch logged-in customer's orders
+// ========================================
+
 export async function getMyOrders() {
   const user = auth.currentUser;
 
@@ -223,6 +288,11 @@ export async function getMyOrders() {
       (a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0),
     );
 }
+
+// ========================================
+// Get customer's single order
+// ========================================
+
 export async function getMyOrderById(id) {
   const user = auth.currentUser;
 
@@ -238,41 +308,48 @@ export async function getMyOrderById(id) {
 
   return order;
 }
-export async function confirmPayment(id) {
-  const orderRef = doc(db, "orders", String(id));
 
-  await runTransaction(db, async (transaction) => {
-    const snapshot = await transaction.get(orderRef);
+// ========================================
+// Disable old demo payment confirmation
+// ========================================
 
-    if (!snapshot.exists()) {
-      throw new Error("Order not found");
-    }
+export async function confirmPayment() {
+  throw new Error(
+    "Direct payment confirmation is disabled. Verify the actual payment first.",
+  );
+}
 
-    const order = snapshot.data();
+// ========================================
+// Get customer's payment order
+// ========================================
 
-    if (order.status === "Cancelled") {
-      throw new Error("Cannot confirm a cancelled order");
-    }
+export async function getCustomerPaymentOrder(orderId) {
+  const user = auth.currentUser;
 
-    if (order.paymentMethod === "Cash on Delivery") {
-      throw new Error("COD payment is confirmed on delivery");
-    }
+  if (!user) {
+    throw new Error("Please log in to continue.");
+  }
 
-    if (!["UPI", "Bank Account Transfer"].includes(order.paymentMethod)) {
-      throw new Error("Invalid payment method");
-    }
+  if (!orderId) {
+    throw new Error("Order ID is required.");
+  }
 
-    if (order.paymentStatus !== "Pending") {
-      throw new Error("Payment is already confirmed");
-    }
+  const orderRef = doc(db, "orders", orderId);
 
-    if (!["Placed", "Confirmed", "Processing"].includes(order.status)) {
-      throw new Error("Invalid order status");
-    }
+  const snapshot = await getDocFromServer(orderRef);
 
-    transaction.update(orderRef, {
-      paymentStatus: "Paid",
-      updatedAt: serverTimestamp(),
-    });
-  });
+  if (!snapshot.exists()) {
+    throw new Error("Order not found.");
+  }
+
+  const order = snapshot.data();
+
+  if (order.userId !== user.uid) {
+    throw new Error("Unauthorized order access.");
+  }
+
+  return {
+    ...order,
+    id: snapshot.id,
+  };
 }

@@ -1,5 +1,5 @@
 import { useParams, Link } from "react-router-dom";
-
+import ResumePaymentButton from "../components/checkout/ResumePaymentButton";
 import { useMyOrderById } from "../hooks/useOrders";
 import { formatPrice } from "../utils/formatPrice";
 import SEO from "../components/common/SEO";
@@ -36,7 +36,7 @@ function MyOrderDetails() {
         className="flex flex-wrap items-center
         justify-between gap-4"
       >
-        <h1 className="text-3xl font-bold">Order Details</h1>
+        <h1 className="text-3xl font-bold"><ResumePaymentButton order={order} />Order Details</h1>
 
         <Link to="/orders" className="text-gray-600 hover:text-black">
           ← Back to My Orders

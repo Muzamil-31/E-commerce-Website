@@ -1,5 +1,4 @@
 import * as Yup from "yup";
-import { PAYMENT_METHODS } from "../utils/paymentMethods";
 
 export const checkoutValidation = Yup.object({
   // Shipping validation
@@ -31,38 +30,6 @@ export const checkoutValidation = Yup.object({
 
   // Payment method validation
   paymentMethod: Yup.string()
-    .oneOf(
-      PAYMENT_METHODS.map((method) => method.value),
-      "Invalid payment method",
-    )
+    .oneOf(["Cash on Delivery", "UPI", "Bank Account Transfer"])
     .required("Select a payment method"),
-
-  // Conditional UPI validation
-  upiId: Yup.string().when("paymentMethod", {
-    is: "UPI",
-
-    then: (schema) =>
-      schema
-        .trim()
-        .matches(/^[a-zA-Z0-9._-]+@[a-zA-Z0-9]+$/, "Enter a valid demo UPI ID")
-        .required("UPI ID is required"),
-
-    otherwise: (schema) => schema.notRequired(),
-  }),
-
-  // Conditional bank transfer validation
-  transactionReference: Yup.string().when("paymentMethod", {
-    is: "Bank Account Transfer",
-
-    then: (schema) =>
-      schema
-        .trim()
-        .matches(
-          /^[a-zA-Z0-9]{6,30}$/,
-          "Enter a valid demo transaction reference",
-        )
-        .required("Transaction reference is required"),
-
-    otherwise: (schema) => schema.notRequired(),
-  }),
 });

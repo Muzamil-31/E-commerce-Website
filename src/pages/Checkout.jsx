@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import SEO from "../components/common/SEO";
+
 import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
 import { usePlaceOrder } from "../hooks/useOrders";
@@ -10,6 +11,8 @@ import CheckoutSummary from "../components/checkout/CheckoutSummary";
 import OrderSuccess from "../components/checkout/OrderSuccess";
 
 function Checkout() {
+  const navigate = useNavigate();
+
   const { cart, cartTotal, clearCart } = useCart();
   const { user } = useAuth();
 
@@ -26,11 +29,21 @@ function Checkout() {
         cart,
       });
 
+      // UPI payment
+      if (values.paymentMethod === "UPI") {
+        navigate(`/payment/${placedOrder.id}`, {
+          replace: true,
+        });
+
+        return;
+      }
+
+      // Other payment methods
       setOrder(placedOrder);
 
       clearCart();
-    } catch {
-      // Error toast is handled by usePlaceOrder
+    } catch (error) {
+      console.error("Checkout error:", error);
     }
   };
 
@@ -46,7 +59,8 @@ function Checkout() {
         className="min-h-[50vh]
         flex flex-col items-center justify-center"
       >
-        <SEO title="Admin Dashboard" noIndex />
+        <SEO title="Checkout" noIndex />
+
         <h1 className="text-2xl font-bold">Your cart is empty</h1>
 
         <p className="text-gray-500 mt-2">
@@ -69,6 +83,8 @@ function Checkout() {
       className="max-w-7xl mx-auto
       px-4 md:px-6 py-10"
     >
+      <SEO title="Checkout" noIndex />
+
       <h1 className="text-3xl font-bold mb-8">Checkout</h1>
 
       <div

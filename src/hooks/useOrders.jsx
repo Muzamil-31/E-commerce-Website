@@ -15,31 +15,22 @@ export function usePlaceOrder() {
   return useMutation({
     mutationFn: placeOrder,
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["admin-dashboard"],
-      });
-
+    onSuccess: (order) => {
       queryClient.invalidateQueries({
         queryKey: ["orders"],
       });
 
-      queryClient.invalidateQueries({
-        queryKey: ["admin-orders"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["admin-customers"],
-      });
-
-      queryClient.invalidateQueries({
-        queryKey: ["admin-customer"],
-      });
-
-      toast.success("Order placed successfully!");
+      if (order.paymentMethod === "UPI") {
+        toast.success("Order created. Please complete your payment.");
+      } else if (order.paymentMethod === "Cash on Delivery") {
+        toast.success("Order placed successfully!");
+      } else {
+        toast.success("Order created. Payment is pending.");
+      }
     },
 
     onError: (error) => {
-      toast.error(error.message || "Failed to place order");
+      toast.error(error.message || "Failed to place order.");
     },
   });
 }

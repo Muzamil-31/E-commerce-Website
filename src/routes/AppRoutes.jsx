@@ -33,6 +33,9 @@ const CustomerDetails = lazy(() => import("../admin/pages/CustomerDetails"));
 const MyOrders = lazy(() => import("../pages/MyOrders"));
 const MyOrderDetails = lazy(() => import("../pages/MyOrderDetails"));
 const ManageReviews = lazy(() => import("../admin/pages/ManageReviews"));
+//payment QR
+const Payment = lazy(() => import("../pages/Payment"));
+const ManagePayments = lazy(() => import("../pages/admin/ManagePayments"));
 function AppRoutes() {
   return (
     <Suspense fallback={<Loader message="Loading page..." />}>
@@ -50,6 +53,7 @@ function AppRoutes() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/payment/:orderId" element={<Payment />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/orders" element={<MyOrders />} />
             <Route path="/orders/:id" element={<MyOrderDetails />} />
@@ -75,6 +79,7 @@ function AppRoutes() {
 
             <Route path="orders/:id" element={<OrderDetails />} />
 
+            <Route path="payments" element={<ManagePayments />} />
             <Route path="customers" element={<ManageCustomers />} />
 
             <Route path="customers/:id" element={<CustomerDetails />} />

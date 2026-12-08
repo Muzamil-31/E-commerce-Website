@@ -4,6 +4,7 @@ import { formatPrice } from "../../utils/formatPrice";
 
 import StatCard from "../components/common/StatCard";
 import RecentOrdersTable from "../components/dashboard/RecentOrdersTable";
+import PaymentOverview from "../components/dashboard/PaymentOverview";
 import Loader from "../../components/common/Loader";
 import ErrorMessage from "../../components/common/ErrorMessage";
 
@@ -42,9 +43,9 @@ function Dashboard() {
       description: "Registered customers",
     },
     {
-      title: "Total Revenue",
+      title: "Paid Order Value",
       value: formatPrice(data.totalRevenue),
-      description: "Paid order revenue",
+      description: "Paid order value across payment methods",
     },
     {
       title: "Low Stock Products",
@@ -95,6 +96,10 @@ function Dashboard() {
             description={stat.description}
           />
         ))}
+      </div>
+
+      <div className="my-8">
+        <PaymentOverview paymentStats={data.paymentStats} />
       </div>
 
       <RecentOrdersTable orders={data.recentOrders} />
