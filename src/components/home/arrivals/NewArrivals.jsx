@@ -32,24 +32,22 @@ function NewArrivals() {
   }
 
   return (
-    <section className="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-20">
+    <section className="home-section home-container">
       {/* Section Heading */}
       <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
         <div>
-          <p className="text-xs tracking-[0.3em] uppercase text-gray-600 mb-3">
-            Discover the Latest
-          </p>
+          <p className="section-label">Discover the Latest</p>
 
-          <h2 className="font-serif text-3xl md:text-5xl">New Arrivals</h2>
+          <h2 className="section-title">New Arrivals</h2>
 
-          <p className="text-gray-600 mt-4">
+          <p className="section-description">
             Fresh finds. Endless possibilities.
           </p>
         </div>
 
         <Link
           to="/products?sort=newest"
-          className="flex items-center gap-2 text-sm font-medium hover:underline underline-offset-4"
+          className="luxury-outline-button"
         >
           View All
           <FiArrowRight aria-hidden="true" />

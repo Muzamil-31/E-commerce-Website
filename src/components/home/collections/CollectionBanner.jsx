@@ -33,18 +33,15 @@ const collections = [
 
 function CollectionBanner() {
   return (
-    <section className="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-20">
-      {/* Section Heading */}
-      <div className="text-center mb-12">
-        <p className="text-xs uppercase tracking-[0.3em] text-gray-600 mb-4">
-          Curated For You
+    <section className="home-section home-container">
+      <div className="section-header">
+        <p className="section-label">Curated For You</p>
+
+        <h2 className="section-title">Explore Our Collections</h2>
+
+        <p className="section-description">
+          Discover a world of possibilities.
         </p>
-
-        <h2 className="font-serif text-3xl md:text-5xl">
-          Explore Our Collections
-        </h2>
-
-        <p className="text-gray-600 mt-4">Discover a world of possibilities.</p>
       </div>
 
       {/* Collection Grid */}

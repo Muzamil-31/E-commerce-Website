@@ -37,19 +37,14 @@ function TopRatedProducts() {
   }
 
   return (
-    <section className="bg-gray-50 py-16 md:py-20">
-      <div className="max-w-7xl mx-auto px-4 md:px-6">
-        {/* Section Heading */}
-        <div className="text-center mb-10">
-          <p className="text-xs uppercase tracking-[0.3em] text-gray-600 mb-3">
-            Customer Favorites
-          </p>
+    <section className="home-section bg-gray-50">
+      <div className="home-container">
+        <div className="section-header">
+          <p className="section-label">Customer Favorites</p>
 
-          <h2 className="font-serif text-3xl md:text-5xl">
-            Top Rated Products
-          </h2>
+          <h2 className="section-title">Top Rated Products</h2>
 
-          <p className="text-gray-600 mt-4">Loved by our customers.</p>
+          <p className="section-description">Loved by our customers.</p>
         </div>
 
         {/* Product Grid */}
@@ -76,7 +71,7 @@ function TopRatedProducts() {
         <div className="flex justify-center mt-10">
           <Link
             to="/products?topRated=true&sort=rating"
-            className="inline-flex items-center justify-center gap-3 border border-black px-8 py-3 text-sm uppercase tracking-wider hover:bg-black hover:text-white transition-colors"
+            className="luxury-outline-button"
           >
             Explore Top Rated Products
             <FiArrowRight aria-hidden="true" />

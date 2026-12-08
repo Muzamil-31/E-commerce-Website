@@ -5,7 +5,7 @@ import "./HeroBanner.css";
 const slides = [
   {
     id: 1,
-    image: "/images/banners/banner1.webp",
+    image: "/images/banners/banner1.jpg",
     subtitle: "NEW COLLECTION",
     title: "Upgrade Your Everyday",
     description: "Discover premium products at exceptional prices.",
@@ -23,7 +23,7 @@ const slides = [
   },
   {
     id: 3,
-    image: "/images/banners/banner3.webp",
+    image: "/images/banners/banner3.jpg",
     subtitle: "EXCLUSIVE COLLECTION",
     title: "Elevate Your Lifestyle",
     description: "Shop your favourite products in one place.",
@@ -65,13 +65,16 @@ function HeroBanner() {
           key={slide.id}
           className={`hero-slide ${currentSlide === index ? "active" : ""}`}
         >
-          <img
-            src={slide.image}
-            alt={slide.title}
-            className="hero-image"
-            loading={index === 0 ? "eager" : "lazy"}
-            fetchPriority={index === 0 ? "high" : "low"}
-          />
+          {currentSlide === index && (
+            <img
+              src={slide.image}
+              alt={slide.title}
+              className="hero-image"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+            />
+          )}
         </div>
       ))}
 

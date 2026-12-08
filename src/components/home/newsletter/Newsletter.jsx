@@ -17,7 +17,7 @@ function Newsletter() {
   }
 
   return (
-    <section className="bg-[#f5f2ed] py-16 md:py-24 px-6">
+    <section className="home-section bg-[#f5f2ed] px-6">
       <div className="max-w-2xl mx-auto text-center">
         {/* Newsletter Icon */}
         <FiMail
@@ -28,13 +28,11 @@ function Newsletter() {
         />
 
         {/* Section Heading */}
-        <p className="text-xs uppercase tracking-[0.3em] text-gray-600 mb-4">
-          The ShopNest Edit
-        </p>
+        <p className="section-label">The ShopNest Edit</p>
 
-        <h2 className="font-serif text-4xl md:text-5xl">Stay in the Loop</h2>
+        <h2 className="section-title">Stay in the Loop</h2>
 
-        <p className="text-gray-600 mt-5 leading-relaxed">
+        <p className="section-description">
           Be the first to discover new collections, exclusive offers and the
           latest arrivals.
         </p>

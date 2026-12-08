@@ -31,3 +31,136 @@ body {
     scroll-behavior: auto;
   }
 }
+/* =========================
+   ShopNest Design System
+========================= */
+
+:root {
+  --shopnest-primary: #000000;
+  --shopnest-secondary: #f3f4f6;
+  --shopnest-beige: #f5f2ed;
+  --shopnest-text: #111111;
+  --shopnest-muted: #4b5563;
+}
+
+/* Section spacing */
+.home-section {
+  padding-top: 64px;
+  padding-bottom: 64px;
+}
+
+/* Section container */
+.home-container {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+/* Section small heading */
+.section-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--shopnest-muted);
+  margin-bottom: 12px;
+}
+
+/* Section main heading */
+.section-title {
+  font-family: "Bodoni Moda", Georgia, serif;
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--shopnest-text);
+}
+
+/* Section description */
+.section-description {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--shopnest-muted);
+  margin-top: 16px;
+}
+
+/* Section header */
+.section-header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+/* Primary button */
+.luxury-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 32px;
+  background: #000000;
+  color: #ffffff;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: background-color 0.3s ease;
+  cursor: pointer;
+}
+
+.luxury-button:hover {
+  background: #333333;
+}
+
+/* Outline button */
+.luxury-outline-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 32px;
+  border: 1px solid #000000;
+  background: transparent;
+  color: #000000;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  cursor: pointer;
+}
+
+.luxury-outline-button:hover {
+  background: #000000;
+  color: #ffffff;
+}
+
+/* Mobile responsive */
+@media (max-width: 640px) {
+  .home-section {
+    padding-block: 40px;
+  }
+
+  .home-container {
+    padding-inline: 16px;
+  }
+
+  .section-header {
+    margin-bottom: 24px;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .luxury-button,
+  .luxury-outline-button {
+    transition: none;
+  }
+}
+/* Below-the-fold animations */
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-image,
+  .hero-content {
+    animation: none !important;
+    transition: none !important;
+  }
+}
