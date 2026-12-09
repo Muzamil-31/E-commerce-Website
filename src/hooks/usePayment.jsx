@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import toast from "react-hot-toast";
 
-import { auth } from "../config/firebase";
+import { useAuth } from "./useAuth";
 import { getCustomerPaymentOrder } from "../services/orderService";
 import {
   getPaymentByOrderId,
@@ -11,14 +11,15 @@ import {
 
 // Fetch payment
 export function usePayment(orderId) {
-  const userId = auth.currentUser?.uid;
+  const { user, loading } = useAuth();
+  const userId = user?.uid;
 
   return useQuery({
     queryKey: ["payments", userId, orderId],
 
     queryFn: () => getPaymentByOrderId(orderId),
 
-    enabled: !!orderId && !!userId,
+    enabled: !loading && !!orderId && !!userId,
 
     staleTime: 0,
 
@@ -36,6 +37,7 @@ export function usePayment(orderId) {
 // Submit payment reference
 export function useSubmitPayment() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   return useMutation({
     mutationFn: submitPaymentReference,
@@ -43,15 +45,15 @@ export function useSubmitPayment() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ["payments"],
+          queryKey: ["payments", user?.uid],
         }),
 
         queryClient.invalidateQueries({
-          queryKey: ["paymentOrder"],
+          queryKey: ["paymentOrder", user?.uid],
         }),
 
         queryClient.invalidateQueries({
-          queryKey: ["orders"],
+          queryKey: ["orders", user?.uid],
         }),
       ]);
 
@@ -65,14 +67,15 @@ export function useSubmitPayment() {
 }
 //payment hooks:
 export function usePaymentOrder(orderId) {
-  const userId = auth.currentUser?.uid;
+  const { user, loading } = useAuth();
+  const userId = user?.uid;
 
   return useQuery({
     queryKey: ["paymentOrder", userId, orderId],
 
     queryFn: () => getCustomerPaymentOrder(orderId),
 
-    enabled: !!orderId && !!userId,
+    enabled: !loading && !!orderId && !!userId,
 
     staleTime: 0,
 

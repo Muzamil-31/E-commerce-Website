@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { logoutUser, resendEmailVerification } from "../services/authService";
+import { resendEmailVerification } from "../services/authService";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
 import SEO from "../components/common/SEO";
 function Profile() {
-  const { user, role, isAdmin } = useAuth();
+  const { user, role, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [verificationMessage, setVerificationMessage] = useState("");
@@ -14,7 +14,7 @@ function Profile() {
 
   async function handleLogout() {
     try {
-      await logoutUser();
+      await logout();
 
       toast.success("Logged out successfully!");
 

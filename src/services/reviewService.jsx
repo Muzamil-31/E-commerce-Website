@@ -149,8 +149,13 @@ export async function getMyReview(productId) {
     return null;
   }
 
+  const review = snapshot.data();
+  if (review.userId !== user.uid) {
+    throw new Error("Unauthorized review access.");
+  }
+
   return {
-    ...snapshot.data(),
+    ...review,
     id: snapshot.id,
   };
 }

@@ -1,15 +1,14 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth";
-import { logoutUser } from "../../../services/authService";
 import toast from "react-hot-toast";
 
 function AdminNavbar({ onMenuClick }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
     try {
-      await logoutUser();
+      await logout();
 
       toast.success("Logged out successfully");
 

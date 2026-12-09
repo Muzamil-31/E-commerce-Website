@@ -15,6 +15,12 @@ import { paymentValidation } from "../validation/paymentValidation";
 
 // Get payment details
 export async function getPaymentByOrderId(orderId) {
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Please log in to continue.");
+  }
+
   const paymentRef = doc(db, "payments", orderId);
 
   const snapshot = await getDocFromServer(paymentRef);
@@ -23,9 +29,14 @@ export async function getPaymentByOrderId(orderId) {
     return null;
   }
 
+  const payment = snapshot.data();
+  if (payment.userId !== user.uid) {
+    throw new Error("Unauthorized payment access.");
+  }
+
   return {
     id: snapshot.id,
-    ...snapshot.data(),
+    ...payment,
   };
 }
 

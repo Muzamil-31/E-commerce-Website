@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
 import useIdleTimeout from "../../hooks/useIdleTimeout";
 import { useAuth } from "../../hooks/useAuth";
-import { logoutUser } from "../../services/authService";
 import { SESSION_CONFIG } from "../../config/sessionConfig";
 
 function SessionTimeout() {
-  const { user, role } = useAuth();
+  const { user, role, logout: logoutUser } = useAuth();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const continueButtonRef = useRef(null);
   const logoutInProgress = useRef(false);
   const timeoutMs =
@@ -25,7 +22,6 @@ function SessionTimeout() {
     async (reason) => {
       if (logoutInProgress.current) return;
       logoutInProgress.current = true;
-      queryClient.clear();
 
       try {
         await logoutUser();
@@ -34,15 +30,23 @@ function SessionTimeout() {
         }
         navigate("/login", { replace: true });
       } catch (error) {
-        console.error("Unable to end the authenticated session:", error);
+        console.error(
+          "Unable to end the authenticated session:",
+          error?.code || error?.name || "unknown error",
+        );
         toast.error("Unable to end the session. Please log out and try again.");
         logoutInProgress.current = false;
       }
     },
-    [navigate, queryClient],
+    [logoutUser, navigate],
   );
 
-  const { showWarning, remaining, continueSession, logout } = useIdleTimeout({
+  const {
+    showWarning,
+    remaining,
+    continueSession,
+    logout: logoutFromIdleTimeout,
+  } = useIdleTimeout({
     enabled: Boolean(user && timeoutMs),
     userId: user?.uid,
     timeoutMs,
@@ -108,7 +112,7 @@ function SessionTimeout() {
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             type="button"
-            onClick={() => logout("manual")}
+            onClick={() => logoutFromIdleTimeout("manual")}
             className="rounded-lg border border-gray-300 px-5 py-3 font-medium hover:bg-gray-100"
           >
             Logout

@@ -25,6 +25,7 @@ export function useAdminOrders() {
 // Update order status
 export function useUpdateOrderStatus() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   return useMutation({
     mutationFn: updateOrderStatus,
@@ -32,29 +33,29 @@ export function useUpdateOrderStatus() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ["admin-orders"],
+          queryKey: ["admin-orders", user?.uid],
         }),
         queryClient.invalidateQueries({
-          queryKey: ["admin-order"],
-        }),
-
-        queryClient.invalidateQueries({
-          queryKey: ["admin-dashboard"],
+          queryKey: ["admin-order", user?.uid],
         }),
 
         queryClient.invalidateQueries({
-          queryKey: ["orders"],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["admin-customers"],
+          queryKey: ["admin-dashboard", user?.uid],
         }),
 
         queryClient.invalidateQueries({
-          queryKey: ["admin-customer"],
+          queryKey: ["orders", user?.uid],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["admin-customers", user?.uid],
+        }),
+
+        queryClient.invalidateQueries({
+          queryKey: ["admin-customer", user?.uid],
         }),
       ]);
       await queryClient.invalidateQueries({
-        queryKey: ["reviews", "eligibility"],
+        queryKey: ["reviews", "eligibility", user?.uid],
       });
       toast.success("Order status updated successfully");
     },
@@ -76,6 +77,7 @@ export function useAdminOrderById(id) {
 }
 export function useConfirmPayment() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   return useMutation({
     mutationFn: confirmPayment,
@@ -83,27 +85,27 @@ export function useConfirmPayment() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ["admin-orders"],
+          queryKey: ["admin-orders", user?.uid],
         }),
 
         queryClient.invalidateQueries({
-          queryKey: ["admin-order"],
+          queryKey: ["admin-order", user?.uid],
         }),
 
         queryClient.invalidateQueries({
-          queryKey: ["admin-dashboard"],
+          queryKey: ["admin-dashboard", user?.uid],
         }),
 
         queryClient.invalidateQueries({
-          queryKey: ["orders"],
+          queryKey: ["orders", user?.uid],
         }),
 
         queryClient.invalidateQueries({
-          queryKey: ["admin-customers"],
+          queryKey: ["admin-customers", user?.uid],
         }),
 
         queryClient.invalidateQueries({
-          queryKey: ["admin-customer"],
+          queryKey: ["admin-customer", user?.uid],
         }),
       ]);
 

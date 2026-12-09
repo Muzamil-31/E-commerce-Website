@@ -10,9 +10,25 @@ import FormInput from "../components/common/FormInput";
 import PasswordInput from "../components/auth/PasswordInput";
 import { getAuthErrorMessage } from "../validation/authValidation";
 
+function getSafeReturnPath(candidate) {
+  if (typeof candidate !== "string" || !candidate.startsWith("/")) {
+    return "/";
+  }
+
+  try {
+    const destination = new URL(candidate, window.location.origin);
+    if (destination.origin !== window.location.origin) return "/";
+
+    return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
+    return "/";
+  }
+}
+
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const returnPath = getSafeReturnPath(location.state?.from);
 
   const [error, setError] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -30,9 +46,7 @@ function Login() {
 
       toast.success("Login successful!");
 
-      navigate(location.state?.from || "/", {
-        replace: true,
-      });
+      navigate(returnPath, { replace: true });
     } catch (err) {
       setError(getAuthErrorMessage(err, "login"));
     } finally {
@@ -52,14 +66,8 @@ function Login() {
 
       toast.success("Google login successful!");
 
-      navigate(location.state?.from || "/", {
-        replace: true,
-      });
+      navigate(returnPath, { replace: true });
     } catch (err) {
-      if (err.code === "auth/popup-closed-by-user") {
-        return;
-      }
-
       if (err.code !== "auth/popup-closed-by-user") {
         toast.error(getAuthErrorMessage(err, "login"));
       }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDispatch } from "react-redux";
@@ -8,6 +8,8 @@ import { AuthContext } from "./AuthContext";
 import { getUserProfile } from "../services/userService";
 import { getSessionActivityStorageKey } from "../config/sessionConfig";
 import { hydrateState, setPersistenceUser } from "../redux/persistState";
+import { logoutUser } from "../services/authService";
+import { clearPrivateUserCache } from "../utils/privateQueryCache";
 
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
@@ -16,6 +18,11 @@ export function AuthProvider({ children }) {
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
   const previousUid = useRef(null);
+
+  const logout = useCallback(async () => {
+    clearPrivateUserCache(queryClient, user?.uid ?? null);
+    await logoutUser();
+  }, [queryClient, user?.uid]);
 
   useEffect(() => {
     let active = true;
@@ -26,7 +33,7 @@ export function AuthProvider({ children }) {
       const nextUid = currentUser?.uid || null;
 
       if (previousUid.current !== nextUid) {
-        queryClient.clear();
+        clearPrivateUserCache(queryClient, previousUid.current);
 
         if (previousUid.current) {
           try {
@@ -36,7 +43,7 @@ export function AuthProvider({ children }) {
           } catch (error) {
             console.error(
               "Unable to clear the previous session state:",
-              error,
+              error?.name || "storage error",
             );
           }
         }
@@ -58,7 +65,10 @@ export function AuthProvider({ children }) {
           }
         }
       } catch (error) {
-        console.error("Failed to load user profile:", error);
+        console.error(
+          "Failed to load user profile:",
+          error?.code || "unknown error",
+        );
       } finally {
         if (active && currentRequest === requestId) {
           setLoading(false);
@@ -81,6 +91,7 @@ export function AuthProvider({ children }) {
         role,
         isAdmin,
         loading,
+        logout,
       }}
     >
       {children}

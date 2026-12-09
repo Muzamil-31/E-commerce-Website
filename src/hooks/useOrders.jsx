@@ -11,13 +11,14 @@ import toast from "react-hot-toast";
 
 export function usePlaceOrder() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   return useMutation({
     mutationFn: placeOrder,
 
     onSuccess: (order) => {
       queryClient.invalidateQueries({
-        queryKey: ["orders"],
+        queryKey: ["orders", user?.uid],
       });
 
       if (order.paymentMethod === "UPI") {
@@ -36,24 +37,24 @@ export function usePlaceOrder() {
 }
 // Fetch customer order history
 export function useMyOrders() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
   return useQuery({
     queryKey: ["orders", user?.uid],
     queryFn: getMyOrders,
-    enabled: !!user,
+    enabled: !loading && !!user,
     staleTime: 60 * 1000,
   });
 }
 
 // Fetch individual customer order
 export function useMyOrderById(id) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
   return useQuery({
     queryKey: ["orders", user?.uid, id],
     queryFn: () => getMyOrderById(id),
-    enabled: !!user && !!id,
+    enabled: !loading && !!user && !!id,
     staleTime: 60 * 1000,
   });
 }

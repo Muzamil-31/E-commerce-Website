@@ -98,8 +98,7 @@ function useIdleTimeout({ enabled, userId, timeoutMs, onLogout }) {
     }
 
     function updateWarningFromTimestamp(timestamp) {
-      const timeLeft =
-        timeoutMs - (Date.now() - timestamp);
+      const timeLeft = timeoutMs - (Date.now() - timestamp);
 
       if (timeLeft <= 0) {
         expireSession("timeout");
