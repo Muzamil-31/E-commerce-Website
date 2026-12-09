@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { logoutUser } from "../services/authService";
+import { logoutUser, resendEmailVerification } from "../services/authService";
 import toast from "react-hot-toast";
 import { Link } from "react-router-dom";
 import SEO from "../components/common/SEO";
@@ -9,6 +9,8 @@ function Profile() {
   const { user, role, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [verificationMessage, setVerificationMessage] = useState("");
+  const [verificationLoading, setVerificationLoading] = useState(false);
 
   async function handleLogout() {
     try {
@@ -19,6 +21,21 @@ function Profile() {
       navigate("/login", { replace: true });
     } catch {
       setError("Unable to logout. Try again.");
+    }
+  }
+
+  async function handleResendVerification() {
+    setVerificationMessage("");
+    setError("");
+    setVerificationLoading(true);
+
+    try {
+      await resendEmailVerification();
+      setVerificationMessage("Verification email sent. Check your inbox.");
+    } catch {
+      setError("Unable to send verification email. Please try again.");
+    } finally {
+      setVerificationLoading(false);
     }
   }
 
@@ -79,6 +96,23 @@ function Profile() {
           >
             {user.emailVerified ? "Verified" : "Not Verified"}
           </p>
+          {!user.emailVerified && user.providerData?.every(
+            (provider) => provider.providerId !== "google.com",
+          ) && (
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={verificationLoading}
+              className="mt-3 text-sm font-medium underline disabled:opacity-50"
+            >
+              {verificationLoading ? "Sending..." : "Resend verification email"}
+            </button>
+          )}
+          {verificationMessage && (
+            <p className="mt-2 text-sm text-green-700">
+              {verificationMessage}
+            </p>
+          )}
         </div>
         <Link
           to="/orders"

@@ -3,6 +3,10 @@ import {
   signInWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
+  sendEmailVerification,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
+  reload,
   updateProfile,
   GoogleAuthProvider,
   signInWithPopup,
@@ -23,6 +27,13 @@ export async function registerUser(fullName, email, password) {
   await updateProfile(response.user, {
     displayName: fullName,
   });
+
+  try {
+    await sendEmailVerification(response.user);
+  } catch {
+    // Account creation remains successful even if the first verification
+    // email cannot be sent; the profile offers a resend action.
+  }
 
   return response.user;
 }
@@ -48,5 +59,26 @@ export async function logoutUser() {
 
 // Forgot Password
 export async function resetPassword(email) {
-  await sendPasswordResetEmail(auth, email);
+  await sendPasswordResetEmail(auth, email, {
+    url: `${window.location.origin}/login`,
+  });
+}
+
+export async function resendEmailVerification() {
+  if (!auth.currentUser) {
+    throw new Error("No authenticated user");
+  }
+
+  await sendEmailVerification(auth.currentUser);
+}
+
+export async function verifyResetCode(oobCode) {
+  return verifyPasswordResetCode(auth, oobCode);
+}
+
+export async function confirmResetPassword(oobCode, newPassword) {
+  await confirmPasswordReset(auth, oobCode, newPassword);
+  if (auth.currentUser) {
+    await reload(auth.currentUser).catch(() => {});
+  }
 }

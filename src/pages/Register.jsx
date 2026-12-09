@@ -6,6 +6,9 @@ import { registerUser } from "../services/authService";
 import { registerValidation } from "../validation/registerValidation";
 import FormInput from "../components/common/FormInput";
 import SEO from "../components/common/SEO";
+import PasswordInput from "../components/auth/PasswordInput";
+import PasswordStrength from "../components/auth/PasswordStrength";
+import { getAuthErrorMessage } from "../validation/authValidation";
 function Register() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
@@ -19,8 +22,8 @@ function Register() {
       toast.success("Account created successfully!");
 
       navigate("/", { replace: true });
-    } catch {
-      setError("Registration failed. Please try again.");
+    } catch (err) {
+      setError(getAuthErrorMessage(err, "register"));
     }
   }
 
@@ -47,7 +50,7 @@ function Register() {
         validationSchema={registerValidation}
         onSubmit={handleRegister}
       >
-        {({ isSubmitting }) => (
+        {({ isSubmitting, values }) => (
           <Form className="space-y-5">
             <FormInput
               label="Full Name"
@@ -62,17 +65,17 @@ function Register() {
               placeholder="Enter your email"
             />
 
-            <FormInput
+            <PasswordInput
               label="Password"
               name="password"
-              type="password"
               placeholder="Create a password"
             />
 
-            <FormInput
+            <PasswordStrength password={values.password} />
+
+            <PasswordInput
               label="Confirm Password"
               name="confirmPassword"
-              type="password"
               placeholder="Confirm your password"
             />
 

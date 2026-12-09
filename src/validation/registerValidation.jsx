@@ -1,4 +1,5 @@
 import * as Yup from "yup";
+import { getPasswordRequirements } from "../utils/calculatePasswordStrength";
 
 export const registerValidation = Yup.object({
   fullName: Yup.string()
@@ -11,7 +12,14 @@ export const registerValidation = Yup.object({
     .required("Email is required"),
 
   password: Yup.string()
-    .min(6, "Password must contain at least 6 characters")
+    .test(
+      "firebase-password-policy",
+      "Password must meet all requirements below",
+      (password = "") => {
+        const requirements = getPasswordRequirements(password);
+        return Object.values(requirements).every(Boolean);
+      },
+    )
     .required("Password is required"),
 
   confirmPassword: Yup.string()

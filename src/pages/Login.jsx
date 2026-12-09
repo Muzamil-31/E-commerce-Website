@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Formik, Form } from "formik";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -7,6 +7,8 @@ import { loginUser, loginWithGoogle } from "../services/authService";
 
 import { loginValidation } from "../validation/loginValidation";
 import FormInput from "../components/common/FormInput";
+import PasswordInput from "../components/auth/PasswordInput";
+import { getAuthErrorMessage } from "../validation/authValidation";
 
 function Login() {
   const navigate = useNavigate();
@@ -14,9 +16,13 @@ function Login() {
 
   const [error, setError] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
+  const loginPending = useRef(false);
+  const googlePending = useRef(false);
 
   // Email and Password Login
   async function handleLogin(values) {
+    if (loginPending.current) return;
+    loginPending.current = true;
     setError("");
 
     try {
@@ -27,13 +33,17 @@ function Login() {
       navigate(location.state?.from || "/", {
         replace: true,
       });
-    } catch {
-      setError("Unable to login. Check your email and password.");
+    } catch (err) {
+      setError(getAuthErrorMessage(err, "login"));
+    } finally {
+      loginPending.current = false;
     }
   }
 
   // Google Login
   async function handleGoogleLogin() {
+    if (googlePending.current) return;
+    googlePending.current = true;
     setError("");
     setGoogleLoading(true);
 
@@ -50,9 +60,11 @@ function Login() {
         return;
       }
 
-      console.error(err.code);
-      toast.error("Google login failed. Please try again.");
+      if (err.code !== "auth/popup-closed-by-user") {
+        toast.error(getAuthErrorMessage(err, "login"));
+      }
     } finally {
+      googlePending.current = false;
       setGoogleLoading(false);
     }
   }
@@ -86,11 +98,11 @@ function Login() {
               placeholder="Enter your email"
             />
 
-            <FormInput
+            <PasswordInput
               label="Password"
               name="password"
-              type="password"
               placeholder="Enter your password"
+              autoComplete="current-password"
             />
 
             <div className="text-right">

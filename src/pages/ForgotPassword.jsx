@@ -5,6 +5,7 @@ import * as Yup from "yup";
 import SEO from "../components/common/SEO";
 import { resetPassword } from "../services/authService";
 import FormInput from "../components/common/FormInput";
+import { getAuthErrorMessage } from "../validation/authValidation";
 
 function ForgotPassword() {
   const [message, setMessage] = useState("");
@@ -28,7 +29,7 @@ function ForgotPassword() {
       if (err.code === "auth/user-not-found") {
         setMessage("If an account exists, a password reset link will be sent.");
       } else {
-        setError("Unable to send reset link. Try again.");
+        setError(getAuthErrorMessage(err, "reset"));
       }
     }
   }
