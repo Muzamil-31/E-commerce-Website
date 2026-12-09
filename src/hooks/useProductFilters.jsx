@@ -12,6 +12,17 @@ import { useSearchParams } from "react-router-dom";
 export function useProductFilters({ priceLimit = 0 } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const resetPage = useCallback(() => {
+    setSearchParams(
+      (previous) => {
+        const params = new URLSearchParams(previous);
+        params.delete("page");
+        return params;
+      },
+      { replace: true },
+    );
+  }, [setSearchParams]);
+
   const category = searchParams.get("category") || "";
   const search = searchParams.get("search") || "";
   const sort = searchParams.get("sort") || "";
@@ -19,7 +30,7 @@ export function useProductFilters({ priceLimit = 0 } = {}) {
   const collection = searchParams.get("collection") || "";
   const topRatedOnly = searchParams.get("topRated") === "true";
 
-  const [rating, setRating] = useState(0);
+  const [rating, setRatingValue] = useState(0);
   const [selectedPrice, setSelectedPrice] = useState(null);
 
   const maxPrice = selectedPrice ?? priceLimit;
@@ -36,6 +47,7 @@ export function useProductFilters({ priceLimit = 0 } = {}) {
           params.delete("sort");
         }
 
+        params.delete("page");
         return params;
       });
     },
@@ -55,6 +67,7 @@ export function useProductFilters({ priceLimit = 0 } = {}) {
             params.delete("search");
           }
 
+          params.delete("page");
           return params;
         },
         { replace: true },
@@ -75,6 +88,7 @@ export function useProductFilters({ priceLimit = 0 } = {}) {
           params.delete("category");
         }
 
+        params.delete("page");
         return params;
       });
     },
@@ -85,8 +99,24 @@ export function useProductFilters({ priceLimit = 0 } = {}) {
   const resetFilters = useCallback(() => {
     setSearchParams({});
     setSelectedPrice(null);
-    setRating(0);
+    setRatingValue(0);
   }, [setSearchParams]);
+
+  const setMaxPrice = useCallback(
+    (value) => {
+      setSelectedPrice(value);
+      resetPage();
+    },
+    [resetPage],
+  );
+
+  const setRating = useCallback(
+    (value) => {
+      setRatingValue(value);
+      resetPage();
+    },
+    [resetPage],
+  );
 
   return {
     search,
@@ -94,7 +124,7 @@ export function useProductFilters({ priceLimit = 0 } = {}) {
     category,
     setCategory,
     maxPrice,
-    setMaxPrice: setSelectedPrice,
+    setMaxPrice,
     priceLimit,
     priceSelected,
     rating,

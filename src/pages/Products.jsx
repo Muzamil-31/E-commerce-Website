@@ -26,9 +26,24 @@ function Products() {
   });
 
   function handlePageChange(page) {
+    const nextPage = Math.min(
+      Math.max(Math.trunc(Number(page) || 1), 1),
+      totalPages,
+    );
+
+    if (nextPage === currentPage) {
+      return;
+    }
+
     setSearchParams((prev) => {
       const params = new URLSearchParams(prev);
-      params.set("page", String(page));
+
+      if (nextPage === 1) {
+        params.delete("page");
+      } else {
+        params.set("page", String(nextPage));
+      }
+
       return params;
     });
     window.scrollTo({ top: 0, behavior: "smooth" });

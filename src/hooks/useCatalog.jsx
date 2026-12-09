@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -52,6 +52,7 @@ function useProductIdsFromCartAndWishlist() {
 // and full-catalog client-side filtering (client mode).
 export function useCatalog({ priceMax = null, rating = 0 } = {}) {
   const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
 
   const category = searchParams.get("category") || "";
   const search = searchParams.get("search") || "";
@@ -60,7 +61,11 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
   const collection = searchParams.get("collection") || "";
   const topRatedOnly = searchParams.get("topRated") === "true";
 
-  const page = parseInt(searchParams.get("page") || "1", 10);
+  const requestedPage = Number(searchParams.get("page") || 1);
+  const page =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
   const pageSize = DEFAULT_PAGE_SIZE;
 
   const collectionCategories = COLLECTIONS[collection]?.categories || [];
@@ -93,50 +98,122 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     }
     return null;
   }, [category, collection, collectionCategories]);
+  const hasNoMatch =
+    (Boolean(category && collection) &&
+      !collectionCategories.includes(category)) ||
+    (Boolean(collection) && collectionCategories.length === 0);
 
-  // ================================================================
-  // SERVER MODE: cursor-based pagination + aggregation
-  // ================================================================
-  const serverProductsQuery = useQuery({
-    queryKey: [
-      "catalog",
-      "page",
-      categoryPlan,
-      priceMax,
+  const filters = useMemo(
+    () => ({
+      search,
+      category,
+      maxPrice: priceMax,
+      rating,
+      offersOnly,
+      collection,
+      topRatedOnly,
       sort,
-      page,
-      pageSize,
-    ],
-    queryFn: async () => {
-      return getProductPage({
-        categoryPlan,
-        priceMax,
-        sort,
-        pageSize,
-      });
-    },
-    enabled: canUseServerQuery,
-    staleTime: 30 * 1000,
-    gcTime: 5 * 60 * 1000,
-    placeholderData: (previous) => previous, // keep previous page visible
-  });
+    }),
+    [search, category, priceMax, rating, offersOnly, collection, topRatedOnly, sort],
+  );
 
-  const totalQuery = useQuery({
-    queryKey: ["catalog", "total", categoryPlan, priceMax],
-    queryFn: () => getProductTotal({ categoryPlan, priceMax }),
-    enabled: canUseServerQuery,
-    staleTime: 60 * 1000,
-  });
-
-  // ================================================================
-  // CLIENT MODE: full catalog fetch + client filtering/sorting
-  // ================================================================
   const fullCatalogQuery = useQuery({
     queryKey: ["products", "full-catalog"],
     queryFn: getProducts,
     enabled: !canUseServerQuery,
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
+  });
+
+  const clientMatchingProducts = useMemo(
+    () =>
+      canUseServerQuery
+        ? []
+        : filterAndSortProducts(
+            fullCatalogQuery.data || [],
+            filters,
+            COLLECTIONS,
+          ),
+    [canUseServerQuery, filters, fullCatalogQuery.data],
+  );
+
+  // ================================================================
+  // SERVER MODE: cursor-based pagination + aggregation
+  // ================================================================
+  const totalQuery = useQuery({
+    queryKey: ["catalog", "total", categoryPlan, priceMax],
+    queryFn: () => getProductTotal({ categoryPlan, priceMax }),
+    enabled: canUseServerQuery && !hasNoMatch,
+    staleTime: 60 * 1000,
+  });
+
+  const total = hasNoMatch
+    ? 0
+    : canUseServerQuery
+      ? totalQuery.data
+      : clientMatchingProducts.length;
+  const totalPages =
+    total === undefined
+      ? 1
+      : Math.max(1, Math.ceil(total / pageSize));
+  const currentPage =
+    total === undefined ? page : Math.min(page, totalPages);
+
+  const pageQueryKey = useCallback(
+    (targetPage) => [
+      "catalog",
+      "page",
+      categoryPlan,
+      priceMax,
+      sort,
+      targetPage,
+      pageSize,
+    ],
+    [categoryPlan, priceMax, sort, pageSize],
+  );
+
+  const fetchCatalogPage = useCallback(
+    async function loadPage(targetPage) {
+      if (targetPage <= 1) {
+        return getProductPage({
+          categoryPlan,
+          priceMax,
+          sort,
+          pageSize,
+        });
+      }
+
+      const previousPage = await queryClient.fetchQuery({
+        queryKey: pageQueryKey(targetPage - 1),
+        queryFn: () => loadPage(targetPage - 1),
+        staleTime: 30 * 1000,
+        retry: 1,
+      });
+
+      if (!previousPage.lastDoc) {
+        return { products: [], lastDoc: null };
+      }
+
+      return getProductPage({
+        categoryPlan,
+        priceMax,
+        sort,
+        lastDoc: previousPage.lastDoc,
+        pageSize,
+      });
+    },
+    [categoryPlan, pageQueryKey, pageSize, priceMax, queryClient, sort],
+  );
+
+  const serverProductsQuery = useQuery({
+    queryKey: pageQueryKey(currentPage),
+    queryFn: () => fetchCatalogPage(currentPage),
+    enabled:
+      canUseServerQuery &&
+      !hasNoMatch &&
+      (totalQuery.data !== undefined || currentPage === 1),
+    staleTime: 30 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   // Cart/wishlist sync products (only when needed)
@@ -152,67 +229,66 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
   // COMPOSITE RESULTS
   // ================================================================
   const isServerMode = canUseServerQuery;
-  const isPending = isServerMode
-    ? serverProductsQuery.isPending
-    : fullCatalogQuery.isPending;
-  const isError = isServerMode
-    ? serverProductsQuery.isError
-    : fullCatalogQuery.isError;
-
-  // Build filter object for client-side path (includes local UI filters)
-  const filters = useMemo(
-    () => ({
-      search,
-      category,
-      maxPrice: priceMax,
-      rating,
-      offersOnly,
-      collection,
-      topRatedOnly,
-      sort,
-    }),
-    [search, category, priceMax, rating, offersOnly, collection, topRatedOnly, sort],
-  );
+  const isPending = hasNoMatch
+    ? false
+    : isServerMode
+      ? serverProductsQuery.isPending || totalQuery.isPending
+      : fullCatalogQuery.isPending;
+  const isError = hasNoMatch
+    ? false
+    : isServerMode
+      ? serverProductsQuery.isError || totalQuery.isError
+      : fullCatalogQuery.isError;
 
   const products = useMemo(() => {
+    if (hasNoMatch) {
+      return [];
+    }
+
     if (isServerMode) {
       return serverProductsQuery.data?.products || [];
     }
-    // Client mode: full catalog + client filtering/sorting
-    return filterAndSortProducts(fullCatalogQuery.data || [], filters, COLLECTIONS);
-  }, [isServerMode, serverProductsQuery.data, fullCatalogQuery.data, filters]);
+    const startIndex = (currentPage - 1) * pageSize;
+
+    return clientMatchingProducts.slice(startIndex, startIndex + pageSize);
+  }, [
+    currentPage,
+    clientMatchingProducts,
+    hasNoMatch,
+    isServerMode,
+    pageSize,
+    serverProductsQuery.data,
+  ]);
 
   const lastDoc = isServerMode ? serverProductsQuery.data?.lastDoc : null;
-  const total = isServerMode ? totalQuery.data : fullCatalogQuery.data?.length;
+  const hasNextPage = currentPage < totalPages;
 
-  // Helper to fetch next page (server mode)
   const fetchNextPage = async () => {
-    if (!isServerMode || !lastDoc) return;
+    if (!isServerMode || !hasNextPage) {
+      return null;
+    }
 
-    const { products: nextProducts, lastDoc: nextLastDoc } = await getProductPage({
-      categoryPlan,
-      priceMax,
-      sort,
-      lastDoc,
-      pageSize,
+    return queryClient.fetchQuery({
+      queryKey: pageQueryKey(currentPage + 1),
+      queryFn: () => fetchCatalogPage(currentPage + 1),
+      staleTime: 30 * 1000,
+      retry: 1,
     });
-
-    return { products: nextProducts, lastDoc: nextLastDoc };
   };
 
   return {
     // Data
     products,
-    total,
+    total: total ?? 0,
     isPending,
     isError,
     isServerMode,
 
     // Pagination
-    currentPage: page,
+    currentPage,
     pageSize,
-    totalPages: total ? Math.ceil(total / pageSize) : 1,
-    hasNextPage: isServerMode ? !!lastDoc : page * pageSize < (total || 0),
+    totalPages,
+    hasNextPage,
     lastDoc,
 
     // Filters (read from URL)
