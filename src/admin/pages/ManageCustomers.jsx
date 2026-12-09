@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 
-import { useCustomers } from "../hooks/useCustomers";
-import { usePagination } from "../../hooks/usePagination";
+import { useCustomers, useCustomerStats } from "../hooks/useCustomers";
+import { useSearchParams } from "react-router-dom";
 import { formatPrice } from "../../utils/formatPrice";
 
 import StatCard from "../components/common/StatCard";
@@ -11,27 +11,19 @@ import Loader from "../../components/common/Loader";
 import ErrorMessage from "../../components/common/ErrorMessage";
 
 function ManageCustomers() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
 
-  const { data: customers = [], isPending, isError, refetch } = useCustomers();
+  const { data: customersData, isPending, isError, refetch } = useCustomers();
+  const { data: stats = {} } = useCustomerStats();
 
-  // Customer statistics
-  const stats = useMemo(() => {
-    return {
-      totalCustomers: customers.length,
+  const customers = customersData?.customers || [];
+  const total = customersData?.total || 0;
+  const currentPage = customersData ? parseInt(searchParams.get("page") || "1", 10) : 1;
+  const pageSize = 10;
+  const totalPages = Math.ceil(total / pageSize);
 
-      purchasingCustomers: customers.filter(
-        (customer) => customer.totalOrders > 0,
-      ).length,
-
-      totalRevenue: customers.reduce(
-        (total, customer) => total + customer.totalSpent,
-        0,
-      ),
-    };
-  }, [customers]);
-
-  // Search customers
+  // Search customers (client-side since we don't have search index)
   const filteredCustomers = useMemo(() => {
     const text = search.trim().toLowerCase();
 
@@ -41,9 +33,6 @@ function ManageCustomers() {
         (customer.email || "").toLowerCase().includes(text),
     );
   }, [customers, search]);
-
-  const { currentPage, setCurrentPage, totalPages, paginatedItems } =
-    usePagination(filteredCustomers, 10);
 
   if (isPending) {
     return <Loader />;
@@ -101,7 +90,11 @@ function ManageCustomers() {
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
-            setCurrentPage(1);
+            setSearchParams((prev) => {
+              const params = new URLSearchParams(prev);
+              params.set("page", "1");
+              return params;
+            });
           }}
           className="flex-1 border border-gray-300
           rounded-lg px-4 py-3 outline-none"
@@ -117,11 +110,11 @@ function ManageCustomers() {
       </div>
 
       <p className="text-sm text-gray-500 mb-4">
-        {filteredCustomers.length} customers found
+        {filteredCustomers.length} customers found (of {total} total)
       </p>
 
       {/* Customer Table */}
-      <CustomerTable customers={paginatedItems} />
+      <CustomerTable customers={filteredCustomers} />
 
       {/* Pagination */}
       {totalPages > 1 && (
@@ -130,7 +123,11 @@ function ManageCustomers() {
           justify-between gap-4 mt-6"
         >
           <button
-            onClick={() => setCurrentPage(currentPage - 1)}
+            onClick={() => setSearchParams((prev) => {
+              const params = new URLSearchParams(prev);
+              params.set("page", String(currentPage - 1));
+              return params;
+            })}
             disabled={currentPage === 1}
             className="border border-gray-300 bg-white
             px-4 py-2 rounded-lg disabled:opacity-50"
@@ -143,7 +140,11 @@ function ManageCustomers() {
           </p>
 
           <button
-            onClick={() => setCurrentPage(currentPage + 1)}
+            onClick={() => setSearchParams((prev) => {
+              const params = new URLSearchParams(prev);
+              params.set("page", String(currentPage + 1));
+              return params;
+            })}
             disabled={currentPage === totalPages}
             className="border border-gray-300 bg-white
             px-4 py-2 rounded-lg disabled:opacity-50"

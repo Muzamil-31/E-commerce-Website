@@ -3,6 +3,7 @@ import {
   doc,
   getDocFromServer,
   getDocs,
+  getDocsFromServer,
   addDoc,
   query,
   where,
@@ -275,18 +276,15 @@ export async function getMyOrders() {
   const orderQuery = query(
     collection(db, "orders"),
     where("userId", "==", user.uid),
+    orderBy("createdAt", "desc"),
   );
 
-  const snapshot = await getDocs(orderQuery);
+  const snapshot = await getDocsFromServer(orderQuery);
 
-  return snapshot.docs
-    .map((item) => ({
-      ...item.data(),
-      id: item.id,
-    }))
-    .sort(
-      (a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0),
-    );
+  return snapshot.docs.map((item) => ({
+    ...item.data(),
+    id: item.id,
+  }));
 }
 
 // ========================================

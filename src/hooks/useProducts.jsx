@@ -7,6 +7,10 @@ import {
   getProductById,
   getProductTotal,
   getMaxProductPrice,
+  getRelatedProducts,
+  getNewArrivalProducts,
+  getExclusiveOfferProducts,
+  getTopRatedProducts,
 } from "../services/productService";
 
 // Fetch all products (admin management and the catalog's client-side path)
@@ -84,6 +88,54 @@ export function useCategories() {
     },
 
     staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 1,
+  });
+}
+
+// Fetch related products by category
+export function useRelatedProducts(category, excludedProductId, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: ["products", "related", category, excludedProductId],
+    queryFn: () => getRelatedProducts(category, excludedProductId),
+    enabled: enabled && !!category && !!excludedProductId,
+    staleTime: 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 1,
+  });
+}
+
+// Fetch new arrival products (for home page)
+export function useNewArrivalProducts({ limit = 8, enabled = true } = {}) {
+  return useQuery({
+    queryKey: ["products", "new-arrivals", limit],
+    queryFn: () => getNewArrivalProducts(limit),
+    enabled,
+    staleTime: 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 1,
+  });
+}
+
+// Fetch exclusive offer products (for home page)
+export function useExclusiveOfferProducts({ limit = 8, enabled = true } = {}) {
+  return useQuery({
+    queryKey: ["products", "exclusive-offers", limit],
+    queryFn: () => getExclusiveOfferProducts(limit),
+    enabled,
+    staleTime: 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: 1,
+  });
+}
+
+// Fetch top rated products (for home page)
+export function useTopRatedProducts(ratings, { limit = 8, enabled = true } = {}) {
+  return useQuery({
+    queryKey: ["products", "top-rated", limit],
+    queryFn: () => getTopRatedProducts(ratings, limit),
+    enabled: enabled && ratings.size > 0,
+    staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: 1,
   });

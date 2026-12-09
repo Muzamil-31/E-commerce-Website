@@ -1,6 +1,7 @@
 import { useCatalog } from "../hooks/useCatalog";
 import { useCategories, useMaxProductPrice } from "../hooks/useProducts";
 import { useProductFilters } from "../hooks/useProductFilters";
+import { useSearchParams } from "react-router-dom";
 import SEO from "../components/common/SEO";
 import ErrorMessage from "../components/common/ErrorMessage";
 import ProductGrid from "../components/products/ProductGrid";
@@ -10,10 +11,29 @@ import SearchBar from "../components/products/SearchBar";
 import Pagination from "../components/common/Pagination";
 import Loader from "../components/common/Loader";
 import { COLLECTIONS } from "../config/collections";
+
 function Products() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const { data: priceLimit = 0 } = useMaxProductPrice();
   const { data: categories = [] } = useCategories();
+
   const filters = useProductFilters({ priceLimit });
+
+  const catalog = useCatalog({
+    priceMax: filters.maxPrice === priceLimit ? null : filters.maxPrice,
+    rating: filters.rating,
+  });
+
+  function handlePageChange(page) {
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+      params.set("page", String(page));
+      return params;
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const {
     products,
     total,
@@ -22,30 +42,24 @@ function Products() {
     refetch,
     currentPage,
     totalPages,
-    setCurrentPage,
-  } = useCatalog(filters);
+    search,
+    category,
+    sort,
+    offersOnly,
+    collection,
+    topRatedOnly,
+  } = catalog;
 
   const {
-    search,
     setSearch,
-    category,
     setCategory,
     maxPrice,
     setMaxPrice,
     rating,
     setRating,
-    sort,
     setSort,
     resetFilters,
-    offersOnly,
-    collection,
-    topRatedOnly,
   } = filters;
-
-  function handlePageChange(page) {
-    setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
 
   if (isPending) {
     return <Loader message="Loading products..." />;
