@@ -9,7 +9,7 @@ import { useProductsWithRatings } from "./useProductsWithRatings";
 function useFeaturedProducts(key, queryFn) {
   const productsQuery = useQuery({
     queryKey: ["featured-products", key],
-q    queryFn: () => queryFn(),
+    queryFn: () => queryFn(),
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: 1,
