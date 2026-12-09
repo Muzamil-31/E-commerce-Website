@@ -9,7 +9,7 @@ function Wishlist() {
   if (wishlist.length === 0) {
     return (
       <section className="text-center py-24 px-6">
-        <SEO title="Admin Dashboard" noIndex />
+        <SEO title="Wishlist" noIndex />
         <FiHeart
           aria-hidden="true"
           className="mx-auto text-6xl text-gray-400"
@@ -31,6 +31,7 @@ function Wishlist() {
 
   return (
     <section className="max-w-7xl mx-auto px-6 py-12">
+      <SEO title="Wishlist" noIndex />
       <h1 className="flex items-center gap-3 text-3xl font-bold">
         <FiHeart aria-hidden="true" />
         My Wishlist

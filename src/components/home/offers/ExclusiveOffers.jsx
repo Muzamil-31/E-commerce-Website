@@ -1,32 +1,18 @@
-import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { FiArrowRight } from "react-icons/fi";
 
-import { useRatedProducts } from "../../../hooks/useRatedProducts";
+import { useExclusiveOffers } from "../../../hooks/useFeaturedProducts";
 import ProductGrid from "../../products/ProductGrid";
 import ProductCardSkeleton from "../../products/ProductCardSkeleton";
 import ErrorMessage from "../../common/ErrorMessage";
 
 function ExclusiveOffers() {
   const {
-    data: products = [],
+    data: offerProducts = [],
     isPending,
     isError,
     refetch,
-  } = useRatedProducts();
-
-  // Get products with the highest discounts
-  const offerProducts = useMemo(() => {
-    return products
-      .filter(
-        (product) =>
-          product.discountPercentage > 0 &&
-          product.discountPercentage < 100 &&
-          product.stock > 0,
-      )
-      .sort((a, b) => b.discountPercentage - a.discountPercentage)
-      .slice(0, 8);
-  }, [products]);
+  } = useExclusiveOffers();
 
   if (!isPending && !isError && !offerProducts.length) {
     return null;

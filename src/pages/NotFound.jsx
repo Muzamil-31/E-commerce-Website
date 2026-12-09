@@ -3,7 +3,7 @@ import SEO from "../components/common/SEO";
 function NotFound() {
   return (
     <section className="min-h-[65vh] flex flex-col items-center justify-center text-center px-6">
-      <SEO title="Admin Dashboard" noIndex />
+      <SEO title="Page Not Found" noIndex />
       <h1 className="text-8xl md:text-9xl font-bold">404</h1>
 
       <h2 className="text-2xl font-semibold mt-4">Page Not Found</h2>

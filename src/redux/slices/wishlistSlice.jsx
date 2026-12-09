@@ -115,4 +115,7 @@ export const selectWishlist = (state) => state.wishlist.items;
 
 export const selectWishlistCount = (state) => state.wishlist.items.length;
 
+export const selectIsInWishlist = (state, id) =>
+  state.wishlist.items.some((item) => item.id === String(id));
+
 export default wishlistSlice.reducer;

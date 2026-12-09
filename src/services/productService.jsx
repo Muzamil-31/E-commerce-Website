@@ -5,72 +5,271 @@ import {
   updateDoc,
   deleteDoc,
   serverTimestamp,
+  query,
+  where,
+  orderBy,
+  limit,
+  startAfter,
+  documentId,
+  getDocFromServer,
+  getDocsFromServer,
+  getCountFromServer,
 } from "firebase/firestore";
 
 import { db } from "../config/firebase";
-import { FIRESTORE_BASE_URL } from "../config/firestoreApi";
-import { mapFirestoreDocument } from "../utils/firestoreMapper";
+import { getTimestamp } from "../utils/getTimestamp";
+import {
+  buildCatalogOrderPlan,
+  buildCatalogQueryPlan,
+} from "../utils/catalogQuery.js";
+import { chunkArray } from "../utils/chunkArray.js";
 
-// Handle REST API response
-async function handleResponse(response) {
-  const data = await response.json();
+const MAX_IN_CLAUSE = 30;
 
-  if (!response.ok) {
-    throw new Error(
-      data.error?.message || `Request failed: ${response.status}`,
+function productsCollection() {
+  return collection(db, "products");
+}
+
+function mapDocs(snapshot) {
+  return snapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
+}
+
+// ============================================================
+// READ - Full catalog
+//
+// Used by the admin product management screen and by the catalog
+// "client mode" (search, offers, top-rated, rating filters), where exact
+// full-catalog semantics are required. Reads directly from the server so
+// results are always fresh.
+// ============================================================
+export async function getProducts() {
+  const snapshot = await getDocsFromServer(
+    query(productsCollection(), orderBy(documentId(), "asc")),
+  );
+
+  return mapDocs(snapshot);
+}
+
+// ============================================================
+// READ - One page of the catalog (cursor-based pagination)
+//
+// Server-side filtering/sorting: one equality clause (category), one range
+// clause (price) and a deterministic orderBy with a __name__ tiebreaker,
+// so `startAfter` cursors are stable across pages.
+// ============================================================
+export async function getProductPage({
+  categoryPlan = null,
+  priceMax = null,
+  sort = "",
+  lastDoc = null,
+  pageSize = 12,
+} = {}) {
+  const constraints = [];
+
+  for (const clause of buildCatalogQueryPlan({ categoryPlan, priceMax })) {
+    if (clause.type === "where") {
+      constraints.push(where(clause.field, clause.op, clause.value));
+    }
+  }
+
+  for (const { field, direction } of buildCatalogOrderPlan(sort)) {
+    constraints.push(
+      orderBy(field === "__name__" ? documentId() : field, direction),
     );
   }
 
-  return data;
+  constraints.push(limit(pageSize));
+
+  if (lastDoc) {
+    constraints.push(startAfter(lastDoc));
+  }
+
+  const snapshot = await getDocsFromServer(
+    query(productsCollection(), ...constraints),
+  );
+
+  const docs = snapshot.docs;
+
+  return {
+    products: mapDocs(snapshot),
+    // A full page may have a next page; the follow-up query (which returns
+    // fewer than pageSize documents) closes the cursor chain.
+    lastDoc: docs.length === pageSize ? docs[docs.length - 1] : null,
+  };
 }
 
-// GET - Fetch all products using REST API
-export async function getProducts({ signal } = {}) {
-  const products = [];
-  let pageToken = null;
+// ============================================================
+// READ - Total number of matching products (aggregation query)
+//
+// Same where clauses as getProductPage; returns a count without downloading
+// any document contents.
+// ============================================================
+export async function getProductTotal({
+  categoryPlan = null,
+  priceMax = null,
+} = {}) {
+  const constraints = [];
 
-  do {
-    const url = new URL(`${FIRESTORE_BASE_URL}/products`);
-
-    url.searchParams.set("pageSize", "100");
-
-    if (pageToken) {
-      url.searchParams.set("pageToken", pageToken);
+  for (const clause of buildCatalogQueryPlan({ categoryPlan, priceMax })) {
+    if (clause.type === "where") {
+      constraints.push(where(clause.field, clause.op, clause.value));
     }
+  }
 
-    const response = await fetch(url, {
-      method: "GET",
-      signal,
-    });
+  const snapshot = await getCountFromServer(
+    query(productsCollection(), ...constraints),
+  );
 
-    const data = await handleResponse(response);
+  return snapshot.data().count;
+}
 
-    products.push(...(data.documents || []).map(mapFirestoreDocument));
+// ============================================================
+// READ - Global maximum product price (price-range slider upper bound)
+// ============================================================
+export async function getMaxProductPrice() {
+  const snapshot = await getDocsFromServer(
+    query(productsCollection(), orderBy("price", "desc"), limit(1)),
+  );
 
-    pageToken = data.nextPageToken || null;
-  } while (pageToken);
+  if (snapshot.empty) {
+    return 0;
+  }
+
+  const price = Number(snapshot.docs[0].data().price);
+
+  return Number.isFinite(price) && price > 0 ? price : 0;
+}
+
+// ============================================================
+// READ - Products by document id (cart/wishlist synchronization)
+//
+// Fetches only the products referenced by the cart and wishlist instead of
+// the whole catalog; ids are chunked to respect the `in` operator limit.
+// ============================================================
+export async function getProductsByIds(ids = []) {
+  const uniqueIds = [...new Set(ids.map((id) => String(id)))];
+
+  if (!uniqueIds.length) {
+    return [];
+  }
+
+  const snapshots = await Promise.all(
+    chunkArray(uniqueIds, MAX_IN_CLAUSE).map((chunk) =>
+      getDocsFromServer(
+        query(productsCollection(), where(documentId(), "in", chunk)),
+      ),
+    ),
+  );
+
+  return snapshots.flatMap(mapDocs);
+}
+
+export async function getNewArrivalProducts(productLimit = 8) {
+  const snapshot = await getDocsFromServer(
+    query(productsCollection(), where("stock", ">", 0)),
+  );
+
+  return mapDocs(snapshot)
+    .filter((product) => getTimestamp(product.createdAt) > 0)
+    .sort(
+      (a, b) =>
+        getTimestamp(b.createdAt) -
+          getTimestamp(a.createdAt) ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    )
+    .slice(0, productLimit);
+}
+
+export async function getExclusiveOfferProducts(productLimit = 8) {
+  const snapshot = await getDocsFromServer(
+    query(
+      productsCollection(),
+      where("discountPercentage", ">", 0),
+      where("discountPercentage", "<", 100),
+    ),
+  );
+
+  return mapDocs(snapshot)
+    .filter((product) => product.stock > 0)
+    .sort(
+      (a, b) =>
+        b.discountPercentage - a.discountPercentage ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+    )
+    .slice(0, productLimit);
+}
+
+export async function getTopRatedProducts(ratings, productLimit = 8) {
+  const candidates = [...ratings.entries()]
+    .filter(
+      ([, rating]) =>
+        rating.totalReviews > 0 && rating.averageRating >= 4,
+    )
+    .sort(
+      ([idA, ratingA], [idB, ratingB]) =>
+        ratingB.averageRating - ratingA.averageRating ||
+        ratingB.totalReviews - ratingA.totalReviews ||
+        (idA < idB ? -1 : idA > idB ? 1 : 0),
+    );
+
+  const products = [];
+
+  for (const chunk of chunkArray(candidates, MAX_IN_CLAUSE)) {
+    const productDocs = await getProductsByIds(chunk.map(([id]) => id));
+    const productMap = new Map(
+      productDocs.map((product) => [String(product.id), product]),
+    );
+
+    for (const [id, rating] of chunk) {
+      const product = productMap.get(String(id));
+
+      if (product && product.stock > 0) {
+        products.push({
+          ...product,
+          rating: rating.averageRating,
+          reviewCount: rating.totalReviews,
+        });
+      }
+
+      if (products.length === productLimit) {
+        return products;
+      }
+    }
+  }
 
   return products;
 }
 
-// GET - Fetch single product using REST API
-export async function getProductById(id, { signal } = {}) {
-  const response = await fetch(
-    `${FIRESTORE_BASE_URL}/products/${encodeURIComponent(id)}`,
-    {
-      method: "GET",
-      signal,
-    },
+export async function getRelatedProducts(category, excludedProductId) {
+  const snapshot = await getDocsFromServer(
+    query(
+      productsCollection(),
+      where("category", "==", category),
+      limit(5),
+    ),
   );
 
-  if (response.status === 404) {
+  return mapDocs(snapshot)
+    .filter((product) => String(product.id) !== String(excludedProductId))
+    .slice(0, 4);
+}
+
+// ============================================================
+// READ - Single product
+// ============================================================
+export async function getProductById(id) {
+  const snapshot = await getDocFromServer(doc(db, "products", String(id)));
+
+  if (!snapshot.exists()) {
     throw new Error("Product not found");
   }
 
-  const data = await handleResponse(response);
-
-  return mapFirestoreDocument(data);
+  return { ...snapshot.data(), id: snapshot.id };
 }
+
+// ============================================================
+// WRITE - Admin CRUD (unchanged semantics)
+// ============================================================
 
 // CREATE - Add product using Firebase SDK
 export async function addProduct(productData) {
@@ -87,24 +286,24 @@ export async function addProduct(productData) {
 
 // UPDATE - Update product using Firebase SDK
 export async function updateProduct(id, productData) {
- try {
+  try {
     const productRef = doc(db, "products", String(id));
 
-  await updateDoc(productRef, {
-    ...productData,
-    updatedAt: serverTimestamp(),
-  });
+    await updateDoc(productRef, {
+      ...productData,
+      updatedAt: serverTimestamp(),
+    });
 
-  return id;
-  
-} catch (error) {
+    return id;
+  } catch (error) {
     console.error("Product Update Error:", {
       code: error.code,
       message: error.message,
     });
 
     throw error;
-  }}
+  }
+}
 
 // DELETE - Delete product using Firebase SDK
 export async function deleteProduct(id) {

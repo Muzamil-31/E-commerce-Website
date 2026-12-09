@@ -2,13 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../config/firebase";
 
-import { getProducts, getProductById } from "../services/productService";
+import {
+  getProducts,
+  getProductById,
+  getProductTotal,
+  getMaxProductPrice,
+} from "../services/productService";
 
-// Fetch all products
-export function useProducts() {
+// Fetch all products (admin management and the catalog's client-side path)
+export function useProducts({ enabled = true } = {}) {
   return useQuery({
     queryKey: ["products"],
     queryFn: () => getProducts(),
+    enabled,
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnMount: true,
@@ -26,6 +32,42 @@ export function useProductById(id) {
     enabled: !!id,
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
+    retry: 1,
+  });
+}
+
+// Total number of products matching server-side filters (count aggregation)
+export function useProductTotal({
+  categoryPlan = null,
+  priceMax = null,
+  enabled = true,
+} = {}) {
+  return useQuery({
+    queryKey: [
+      "products",
+      "total",
+      categoryPlan ?? null,
+      priceMax ?? null,
+    ],
+    queryFn: () => getProductTotal({ categoryPlan, priceMax }),
+    enabled,
+    staleTime: 60 * 1000,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    retry: 1,
+  });
+}
+
+// Global maximum product price (price-range slider upper bound)
+export function useMaxProductPrice() {
+  return useQuery({
+    queryKey: ["products", "max-price"],
+    queryFn: getMaxProductPrice,
+    staleTime: 60 * 1000,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     retry: 1,
   });
 }

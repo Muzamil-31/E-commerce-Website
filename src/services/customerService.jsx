@@ -21,25 +21,32 @@ export async function getCustomers() {
     getDocs(collection(db, "orders")),
   ]);
 
-  const orders = orderSnap.docs.map((item) => ({
-    ...item.data(),
-    id: item.id,
-  }));
+  const customerStats = new Map();
+
+  for (const orderSnapshot of orderSnap.docs) {
+    const order = orderSnapshot.data();
+    const stats = customerStats.get(order.userId) || {
+      totalOrders: 0,
+      totalSpent: 0,
+    };
+
+    stats.totalOrders += 1;
+    if (order.paymentStatus === "Paid") {
+      stats.totalSpent += Number(order.total || 0);
+    }
+
+    customerStats.set(order.userId, stats);
+  }
 
   return customerSnap.docs.map((item) => {
     const customer = item.data();
-
-    const customerOrders = orders.filter((order) => order.userId === item.id);
-
-    const totalSpent = customerOrders
-      .filter((order) => order.paymentStatus === "Paid")
-      .reduce((total, order) => total + Number(order.total || 0), 0);
+    const stats = customerStats.get(item.id);
 
     return {
       ...customer,
       id: item.id,
-      totalOrders: customerOrders.length,
-      totalSpent,
+      totalOrders: stats?.totalOrders || 0,
+      totalSpent: stats?.totalSpent || 0,
     };
   });
 }

@@ -11,11 +11,15 @@ import toast from "react-hot-toast";
 function invalidateProductQueries(queryClient) {
   return Promise.all([
     queryClient.invalidateQueries({
+      queryKey: ["catalog"],
+    }),
+
+    queryClient.invalidateQueries({
       queryKey: ["products"],
     }),
 
     queryClient.invalidateQueries({
-      queryKey: ["product"],
+      queryKey: ["featured-products"],
     }),
 
     queryClient.invalidateQueries({

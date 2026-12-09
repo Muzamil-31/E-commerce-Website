@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { formatPrice } from "../../utils/formatPrice";
-import { useWishlist } from "../../hooks/useWishlist";
+import { useWishlistProduct } from "../../hooks/useWishlist";
 import toast from "react-hot-toast";
 import { memo } from "react";
 import { FaStar } from "react-icons/fa";
@@ -11,9 +11,7 @@ function ProductCard({
   showNewBadge = false,
   showTopRatedBadge = false,
 }) {
-  const { toggleWishlist, isInWishlist } = useWishlist();
-
-  const saved = isInWishlist(product.id);
+  const { toggleWishlist, isInWishlist: saved } = useWishlistProduct(product);
 
   const discount = Number(product.discountPercentage) || 0;
 
@@ -24,7 +22,7 @@ function ProductCard({
     : product.price;
 
   function handleWishlist() {
-    toggleWishlist(product);
+    toggleWishlist();
 
     toast.success(saved ? "Removed from wishlist!" : "Added to wishlist!");
   }

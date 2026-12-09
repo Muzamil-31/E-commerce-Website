@@ -78,7 +78,7 @@ function Login() {
   }
   return (
     <section className="max-w-md mx-auto px-6 py-16">
-      <SEO title="Admin Dashboard" noIndex />
+      <SEO title="Log In" noIndex />
       <h1 className="text-3xl font-bold text-center">Welcome Back</h1>
 
       <p className="text-gray-500 text-center mt-2 mb-8">

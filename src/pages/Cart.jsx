@@ -10,7 +10,7 @@ function Cart() {
   if (cart.length === 0) {
     return (
       <section className="text-center py-24 px-6">
-        <SEO title="Admin Dashboard" noIndex />
+        <SEO title="Shopping Cart" noIndex />
         <h1 className="text-3xl font-bold">Your Cart is Empty</h1>
 
         <p className="text-gray-500 mt-4">
@@ -29,6 +29,7 @@ function Cart() {
 
   return (
     <section className="max-w-7xl mx-auto px-6 py-12">
+      <SEO title="Shopping Cart" noIndex />
       <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="flex items-center gap-3 text-3xl font-bold mb-6">

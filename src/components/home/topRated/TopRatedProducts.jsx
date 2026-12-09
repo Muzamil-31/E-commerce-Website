@@ -1,35 +1,21 @@
-import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { FiArrowRight } from "react-icons/fi";
 
-import { useRatedProducts } from "../../../hooks/useRatedProducts";
+import { useTopRatedProducts } from "../../../hooks/useTopRatedProducts";
 import ProductGrid from "../../products/ProductGrid";
 import ProductCardSkeleton from "../../products/ProductCardSkeleton";
 import ErrorMessage from "../../common/ErrorMessage";
 
 function TopRatedProducts() {
   const {
-    data: products = [],
+    data: topRatedProducts = [],
     isPending,
     isError,
-    ratingsLoading,
-    ratingsError,
     refetch,
-  } = useRatedProducts();
+  } = useTopRatedProducts();
 
-  // Get highest-rated products
-  const topRatedProducts = useMemo(() => {
-    return products
-      .filter(
-        (product) =>
-          product.reviewCount > 0 && product.rating >= 4 && product.stock > 0,
-      )
-      .sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount)
-      .slice(0, 8);
-  }, [products]);
-
-  const loading = isPending || ratingsLoading;
-  const error = isError || ratingsError;
+  const loading = isPending;
+  const error = isError;
 
   // Hide section when no eligible products exist
   if (!loading && !error && !topRatedProducts.length) {

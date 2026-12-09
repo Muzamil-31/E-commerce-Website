@@ -30,7 +30,7 @@ function MyOrderDetails() {
       className="max-w-5xl mx-auto
       px-4 py-10 space-y-6"
     >
-      <SEO title="Admin Dashboard" noIndex />
+      <SEO title="Order Details" noIndex />
       {/* Header */}
       <div
         className="flex flex-wrap items-center

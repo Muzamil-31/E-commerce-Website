@@ -9,6 +9,8 @@ function ProductImages({ images = [], title }) {
         <img
           src={images[selectedImage]}
           alt={title}
+          decoding="async"
+          fetchPriority="high"
           className="w-full h-[400px] object-contain"
         />
       </div>
@@ -25,6 +27,10 @@ function ProductImages({ images = [], title }) {
             <img
               src={image}
               alt={`${title} ${index + 1}`}
+              loading="lazy"
+              decoding="async"
+              width={80}
+              height={80}
               className="w-20 h-20 object-contain"
             />
           </button>

@@ -15,8 +15,11 @@ import {
 import { db, auth } from "../config/firebase";
 import { REVIEW_STATUS } from "../utils/reviewStatus";
 import { reviewValidation } from "../validation/reviewValidation";
+import { chunkArray } from "../utils/chunkArray.js";
 
 const reviewsCollection = collection(db, "reviews");
+
+const MAX_IN_CLAUSE = 30;
 
 // Get authenticated user
 function getCurrentUser() {
@@ -256,4 +259,34 @@ export async function getAllApprovedReviews() {
     ...document.data(),
     id: document.id,
   }));
+}
+
+// Get approved reviews for a specific set of products (used by the
+// database-paginated catalog path, which only needs ratings for the
+// products on the current page).
+export async function getApprovedReviewsForProducts(productIds = []) {
+  const uniqueIds = [...new Set(productIds.map((id) => String(id)))];
+
+  if (!uniqueIds.length) {
+    return [];
+  }
+
+  const snapshots = await Promise.all(
+    chunkArray(uniqueIds, MAX_IN_CLAUSE).map((chunk) =>
+      getDocsFromServer(
+        query(
+          reviewsCollection,
+          where("productId", "in", chunk),
+          where("status", "==", REVIEW_STATUS.APPROVED),
+        ),
+      ),
+    ),
+  );
+
+  return snapshots.flatMap((snapshot) =>
+    snapshot.docs.map((document) => ({
+      ...document.data(),
+      id: document.id,
+    })),
+  );
 }

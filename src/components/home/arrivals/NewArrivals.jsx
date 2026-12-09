@@ -1,9 +1,7 @@
-import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { FiArrowRight } from "react-icons/fi";
 
-import { useRatedProducts } from "../../../hooks/useRatedProducts";
-import { getTimestamp } from "../../../utils/getTimestamp";
+import { useNewArrivals } from "../../../hooks/useFeaturedProducts";
 
 import ProductGrid from "../../products/ProductGrid";
 import ProductCardSkeleton from "../../products/ProductCardSkeleton";
@@ -11,21 +9,11 @@ import ErrorMessage from "../../common/ErrorMessage";
 
 function NewArrivals() {
   const {
-    data: products = [],
+    data: newProducts = [],
     isPending,
     isError,
     refetch,
-  } = useRatedProducts();
-
-  // Get latest products
-  const newProducts = useMemo(() => {
-    return products
-      .filter(
-        (product) => product.stock > 0 && getTimestamp(product.createdAt) > 0,
-      )
-      .sort((a, b) => getTimestamp(b.createdAt) - getTimestamp(a.createdAt))
-      .slice(0, 8);
-  }, [products]);
+  } = useNewArrivals();
 
   if (!isPending && !isError && !newProducts.length) {
     return null;

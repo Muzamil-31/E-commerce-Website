@@ -1,27 +1,16 @@
+import { useCallback } from "react";
 import { useSelector, useDispatch } from "react-redux";
 
 import {
   addToWishlist,
   removeFromWishlist,
-  toggleWishlist,
+  toggleWishlist as toggleWishlistAction,
   clearWishlist,
   selectWishlist,
   selectWishlistCount,
+  selectIsInWishlist,
 } from "../redux/slices/wishlistSlice";
-
-function formatProduct(product) {
-  return {
-    id: String(product.id),
-    title: product.title,
-    brand: product.brand || "",
-    category: product.category || "",
-    thumbnail: product.thumbnail || "",
-    price: product.price,
-    rating: product.rating ?? 0,
-    stock: product.stock,
-    discountPercentage: product.discountPercentage ?? 0,
-  };
-}
+import { formatProduct } from "../utils/formatProduct";
 
 export function useWishlist() {
   const dispatch = useDispatch();
@@ -39,10 +28,24 @@ export function useWishlist() {
     removeFromWishlist: (id) => dispatch(removeFromWishlist(id)),
 
     toggleWishlist: (product) =>
-      dispatch(toggleWishlist(formatProduct(product))),
+      dispatch(toggleWishlistAction(formatProduct(product))),
 
     clearWishlist: () => dispatch(clearWishlist()),
 
     isInWishlist: (id) => wishlist.some((item) => item.id === String(id)),
   };
+}
+
+export function useWishlistProduct(product) {
+  const dispatch = useDispatch();
+  const productId = String(product.id);
+  const isInWishlist = useSelector((state) =>
+    selectIsInWishlist(state, productId),
+  );
+  const toggleWishlist = useCallback(
+    () => dispatch(toggleWishlistAction(formatProduct(product))),
+    [dispatch, product],
+  );
+
+  return { isInWishlist, toggleWishlist };
 }

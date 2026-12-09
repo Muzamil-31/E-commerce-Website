@@ -4,15 +4,17 @@ import { useQuery } from "@tanstack/react-query";
 import { getAllApprovedReviews } from "../services/reviewService";
 import { calculateRating } from "../utils/calculateRating";
 
-export function useProductRating() {
+export function useProductRating({ enabled = true } = {}) {
   const {
-  data: reviews,
-  isPending,
-  isError,
-  refetch,
-} = useQuery({
-  queryKey: ["reviews", "approved"],
-  queryFn: getAllApprovedReviews,
+    data: reviews,
+    isPending,
+    isError,
+    refetch,
+    dataUpdatedAt,
+  } = useQuery({
+    queryKey: ["reviews", "approved"],
+    queryFn: getAllApprovedReviews,
+    enabled,
 
   staleTime: 60 * 1000,
   gcTime: 10 * 60 * 1000,
@@ -51,5 +53,6 @@ export function useProductRating() {
     isPending,
     isError,
     refetch,
+    dataUpdatedAt,
   };
 }

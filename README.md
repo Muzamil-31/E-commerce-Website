@@ -37,7 +37,7 @@ The project demonstrates a full shopping workflow: customers can browse products
 
 - **Customer storefront:** public catalog and product pages, with authenticated checkout, account, order, and payment pages.
 - **Admin dashboard:** role-gated pages for business operations and statistics.
-- **Firebase data layer:** the browser communicates with Firebase Authentication and Cloud Firestore through Firebase's JavaScript SDK. Product reads also use the Firestore REST API directly.
+- **Firebase data layer:** the browser communicates with Firebase Authentication and Cloud Firestore through Firebase's JavaScript SDK.
 
 ### Implementation status and limitations
 
@@ -51,7 +51,7 @@ The project demonstrates a full shopping workflow: customers can browse products
 | Admin catalog, inventory, order, customer, review, and payment screens | Implemented, subject to valid Firebase data and permissions |
 | Cash on Delivery and bank transfer | Partially implemented; see [payment limitations](#payment-options-and-limitations) |
 | Firestore Security Rules | Not included in this repository; must be configured and tested in Firebase |
-| Automated test suite | No test files or test script are present |
+| Automated tests | Focused catalog-query and filtering tests use Node's built-in test runner; there is no project-wide end-to-end suite |
 | Hosting/deployment configuration | No Firebase Hosting, Vercel, or Netlify configuration is present |
 | Product migration utility | Source utility exists but is not connected to a page or action; it imports Axios, which is not declared in `package.json` |
 | Currency consistency | UPI is configured for INR and the shared price formatter displays INR, but the admin product form labels its price input with `$`; confirm product data uses the intended currency |
@@ -75,7 +75,7 @@ The project demonstrates a full shopping workflow: customers can browse products
 | Motion | Installed animation-library dependency; no imports from the application source were found |
 | Axios | Imported by the dormant product migration utility, but **not listed as a direct dependency** in `package.json` or the lockfile. The utility may not work after a clean install until this inconsistency is addressed. |
 | ESLint | Linting, with JavaScript, React Hooks, and React Refresh configurations |
-| Native browser APIs | `fetch` for Firestore REST product reads, `localStorage` for cart/wishlist persistence, and Web Crypto for newsletter document IDs |
+| Native browser APIs | `localStorage` for cart/wishlist persistence and Web Crypto for newsletter document IDs |
 
 The application source is JavaScript/JSX; TypeScript is not configured. Firebase Storage and Firebase Analytics are not initialized in the current Firebase configuration.
 
@@ -382,14 +382,13 @@ The tree below lists the project source and configuration files. Generated `dist
 | `src/layouts/` | Main storefront layout |
 | `src/hooks/` | Customer-facing custom hooks, including query and Redux hooks |
 | `src/admin/hooks/` | Admin queries and mutations |
-| `src/services/` | Firebase Auth and Firestore reads/writes; product catalog REST requests |
+| `src/services/` | Firebase Auth and Firestore reads/writes |
 | `src/utils/` | Formatting, mapping, status, storage, and calculation helpers |
-| `src/config/` | Firebase clients, REST URL, payment configuration, and collection group definitions |
+| `src/config/` | Firebase clients, payment configuration, and collection definitions |
 | `src/routes/` | Route declarations and client-side access guards |
 | `src/redux/` | Redux store, cart/wishlist slices, and browser persistence |
 | `src/context/` | Firebase-authenticated user/profile context |
 | `src/validation/` | Yup schemas for forms and submitted values |
-| `src/assets/` | Imported local assets, including a hero image and starter SVGs |
 | `public/` | Static images, favicon, and robots file |
 
 ## 5. Project Architecture
@@ -402,10 +401,8 @@ flowchart LR
   Hooks -->|Current user and role| Context[Auth React Context]
   Query --> Services[Service modules]
   Services --> SDK[Firebase JavaScript SDK]
-  Services --> REST[Firestore REST API for product reads]
   SDK --> Auth[Firebase Authentication]
   SDK --> Firestore[Cloud Firestore]
-  REST --> Firestore
   Redux --> Browser[localStorage]
   Services -. dormant migration utility .-> External[DummyJSON]
 ```
@@ -414,7 +411,7 @@ The code separates UI, state/query behavior, data access, and utility/validation
 
 1. Pages and reusable components render the customer or admin interface.
 2. Custom hooks connect UI to Redux state or TanStack Query queries and mutations.
-3. Service modules perform Firebase Authentication and Firestore operations. Product listing/detail reads use the Firestore REST endpoint; product writes use the Firebase SDK.
+3. Service modules perform Firebase Authentication and Firestore operations through the Firebase JavaScript SDK.
 4. Firebase directly provides authentication and Firestore persistence. There is no project-owned Express server, REST backend, or Cloud Functions layer.
 
 ## 6. Routing
@@ -465,9 +462,31 @@ All page components are loaded with `React.lazy` under a `Suspense` fallback. Ac
 
 ### Firestore access
 
-Service modules use Firestore collection/document reads, writes, queries, transactions, and batches. Product catalog reads also use `fetch` against the Firestore REST API. Customer order and review operations include application-level ownership or eligibility checks; these client checks do not replace Firestore Rules.
+Service modules use Firestore collection/document reads, writes, queries, transactions, and batches through the Firebase JavaScript SDK. Customer order and review operations include application-level ownership or eligibility checks; these client checks do not replace Firestore Rules.
 
-No Firestore Security Rules or indexes file was found in the repository. Configure and test rules in Firebase before using real data. In particular, access to customer data, admin mutations, order/payment verification, and public product/newsletter reads must be deliberately constrained.
+No Firestore Security Rules or index configuration file is present in the repository. The composite indexes required by the current optimized queries are listed below; deploy them in the Firebase project before using those query paths. Configure and test rules in Firebase as well. In particular, access to customer data, admin mutations, order/payment verification, and public product/newsletter reads must be deliberately constrained.
+
+### Composite indexes
+
+Add the following composite indexes if they are not already present. The catalog query uses explicit document-ID ordering for deterministic cursors; homepage highlight queries rely on automatic single-field indexes and do not require additional composites.
+
+| Collection | Fields (in order) | Query |
+|---|---|---|
+| `products` | `price` DESC, `__name__` ASC | Unfiltered price-high catalog pages |
+| `products` | `category` ASC, `price` ASC, `__name__` ASC | Category/collection catalog sorted by price low-to-high, including a maximum-price filter |
+| `products` | `category` ASC, `price` DESC, `__name__` ASC | Category/collection catalog sorted by price high-to-low, including a maximum-price filter |
+| `reviews` | `productId` ASC, `status` ASC | Approved reviews for the currently displayed products |
+
+Firestore may supply a create-index link when a query is first run. Confirm the generated index field order and directions match the deployed query before relying on it.
+
+### Read behavior and remaining full scans
+
+- The storefront uses 12-document Firestore cursor pages plus a count aggregation for database-compatible filters. Substring search, locale-aware title/rating sorting, rating-based filters, offers listings, and selected price filters with incompatible sort orders still use the full catalog to preserve exact results.
+- Cart/wishlist synchronization fetches only the union of saved product IDs, in Firestore `in` batches of at most 30; saved products do not need to be on the current catalog page.
+- Home arrivals query only in-stock products; offers query only products with valid discounts. Both sort the eligible subset in the browser to preserve exact ordering. Top-rated home products still require all approved review documents to rank accurately, but fetch product documents only for ranked candidates, in batches.
+- Related-product sections query at most five same-category products instead of loading the catalog.
+- Dashboard product/customer/order totals and paid order revenue use Firestore count/sum aggregations. It still reads payment documents and pending-order candidates to preserve existing payment verification checks.
+- Customer management still reads customer and order documents across both collections. Its client-side substring search, per-customer order totals/spend, and exact count of distinct purchasing customers cannot all be reproduced by Firestore aggregation queries. Avoiding those reads requires a trusted, maintained summary schema or a behavior change; neither is introduced here.
 
 ## 8. Firestore Data Model
 
@@ -586,7 +605,7 @@ VITE_FIREBASE_MEASURMENT_ID=your_optional_measurement_id
 |---|---|
 | `VITE_FIREBASE_API_KEY` | Firebase web-app configuration used to initialize the Firebase client |
 | `VITE_FIREBASE_AUTH_DOMAIN` | Firebase Authentication domain |
-| `VITE_FIREBASE_PROJECT_ID` | Firebase project identifier; also used to build the Firestore REST URL |
+| `VITE_FIREBASE_PROJECT_ID` | Firebase project identifier |
 | `VITE_FIREBASE_STORAGE_BUCKET` | Firebase web-app configuration field; Storage is not initialized by this project |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Firebase web-app configuration field |
 | `VITE_FIREBASE_APP_ID` | Firebase web-app identifier |
@@ -599,7 +618,7 @@ Vite embeds variables prefixed with `VITE_` into client-side code. Firebase web 
 ## 12. State Management
 
 - **Redux Toolkit:** `src/redux/store.jsx` combines `cart` and `wishlist` reducers. Their slices define actions/reducers for adding, removing, updating, clearing, and synchronizing items. Cart selectors calculate count and total.
-- **LocalStorage persistence:** the store loads cart and wishlist data through `persistState.jsx` and saves changes when either slice changes. `ProductSync` refreshes stored item details against fetched product data. This persistence is browser-local and is not a customer account cloud sync.
+- **LocalStorage persistence:** the store loads cart and wishlist data through `persistState.jsx` and saves changes when either slice changes. `ProductSync` refreshes only the saved product IDs. This persistence is browser-local and is not a customer account cloud sync.
 - **TanStack Query:** `QueryClientProvider` wraps the application. Hooks load Firestore-backed product, order, payment, review, customer, and admin dashboard data; mutations invalidate related query keys. Individual queries set caching/refetch/retry options.
 - **React Context:** `AuthProvider` exposes the Firebase user, profile role, loading state, and `isAdmin`; `useAuth` consumes this context.
 - **Custom hooks:** hooks isolate query/mutation and Redux behavior from page components, such as `useProducts`, `useOrders`, `usePayment`, `useCart`, and their admin counterparts.
@@ -612,11 +631,12 @@ The code implements the following optimizations:
 - Route-level `React.lazy` imports with a `Suspense` loading fallback.
 - TanStack Query caching, stale times, garbage-collection times, conditional fetching, and targeted invalidation.
 - `useMemo`, `useCallback`, and a memoized product card in selected catalog/filter/statistics paths.
-- Client-side pagination for the product catalog and several admin tables.
+- Firestore cursor pagination and count aggregation for database-compatible storefront filters; client-side full-catalog fallback is retained for exact substring search and unsupported filters/sorts.
+- Debounced storefront search and saved-product-only cart/wishlist synchronization.
 - Native `loading="lazy"` on selected product, collection, and order images. WebP static assets are present alongside some JPG files; there is no image transformation or optimization pipeline.
 - Skeleton components and loading states while data is pending.
 
-Search/filtering is performed in the browser; a debouncing implementation was not found. Pagination is client-side, not server-side.
+Search and unsupported catalog filters are performed against the full catalog in the browser because Firestore does not provide equivalent substring search. Search input is debounced and results are paginated locally; supported catalog views use database cursors.
 
 ## 14. Error Handling and Validation
 
@@ -625,7 +645,7 @@ Search/filtering is performed in the browser; a debouncing implementation was no
 - TanStack Query hooks expose loading/error states; pages use loaders and error messages with retry actions where implemented.
 - Mutation hooks display operation results and failures with React Hot Toast.
 - `ErrorBoundary` components wrap the application and route layouts to catch render-time React errors. They do not replace handling for asynchronous Firebase errors.
-- The product REST service checks HTTP responses and converts API errors into thrown errors.
+- Firestore service methods surface query failures to TanStack Query; query-backed pages expose retryable error states where implemented.
 
 Client-side form and service checks improve UX and help prevent accidental invalid operations; they are not trusted server-side enforcement.
 
@@ -641,10 +661,10 @@ Client-side form and service checks improve UX and help prevent accidental inval
 
 ### Important limitations
 
-- No Firestore Security Rules or indexes are present in the repository. The Firebase project must enforce authorization at the database layer; client-side checks can be bypassed.
+- No Firestore Security Rules or deployed index configuration are present in the repository. Required composite indexes are documented in [Firestore access](#firestore-access); the Firebase project must enforce authorization at the database layer because client-side checks can be bypassed.
 - The admin role is read from `users/{uid}` by the client. Protect role changes and all admin writes with trusted rules or a trusted server-side mechanism.
 - Payment verification is executed by a client SDK transaction. It relies on correct Firestore Rules and independent bank review; it is not a verified bank signal.
-- Product reads use the Firestore REST URL directly. Firestore Rules must intentionally allow only the public catalog data that should be visible.
+- Catalog search and other client-derived filters intentionally read all products to preserve full-catalog semantics. Firestore Rules must intentionally allow only the public catalog data that should be visible.
 - Vite `VITE_*` variables are public to the browser. Never place service account credentials or secrets in them.
 - Product images are URLs; Firebase Storage upload/serving is not configured.
 - No security audit, production readiness, or test result is asserted by this README.
@@ -653,11 +673,12 @@ Before production use, review the Firestore Rules against every collection and o
 
 ## 16. Testing
 
-No automated test files or test command are present in `package.json`. The available quality commands are:
+Focused pure-JavaScript catalog tests run with Node's built-in test runner. There is no project-wide functional or end-to-end test suite. Available checks are:
 
 ```bash
 npm run lint
 npm run build
+node --test src/utils/catalogQuery.test.js
 ```
 
 The following is a **recommended manual checklist**, not a report of tests already run:
@@ -700,7 +721,7 @@ Do not upload `.env.local` or other local environment files. No Firebase Hosting
 - Resolve the undeclared Axios import or replace the migration utility dependency; expose a controlled migration workflow only if needed.
 - Add a real hosting configuration and deployment workflow.
 - Add product image upload/storage handling if product URLs are not sufficient.
-- Consider profile editing, server-side catalog pagination, and debounced search as future UX improvements.
+- Consider a dedicated full-text search service if the catalog outgrows the exact client-side substring-search fallback.
 
 ## 19. Learning Outcomes
 

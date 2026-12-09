@@ -43,7 +43,7 @@ function Profile() {
 
   return (
     <section className="max-w-xl mx-auto px-6 py-16">
-      <SEO title="Admin Dashboard" noIndex />
+      <SEO title="My Profile" noIndex />
       <h1 className="text-3xl font-bold mb-8">My Profile</h1>
 
       <div className="border border-gray-200 rounded-xl p-6 space-y-5">

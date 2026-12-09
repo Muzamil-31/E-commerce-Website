@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { formatPrice } from "../../utils/formatPrice";
 import QuantitySelector from "../cart/QuantitySelector";
 import { useCart } from "../../hooks/useCart";
-import { useWishlist } from "../../hooks/useWishlist";
+import { useWishlistProduct } from "../../hooks/useWishlist";
 import toast from "react-hot-toast";
 import ProductPolicies from "./ProductPolicies";
-import { useProductRating } from "../../hooks/useProductRating";
+import { useProductReviews } from "../../hooks/useReviews";
+import { calculateRating } from "../../utils/calculateRating";
 import RatingStars from "./reviews/RatingStars";
 import { FiShoppingCart, FiHeart } from "react-icons/fi";
 import { FaHeart } from "react-icons/fa";
@@ -13,9 +14,7 @@ function ProductInfo({ product }) {
   const [quantity, setQuantity] = useState(1);
 
   const { addToCart, cart } = useCart();
-  const { toggleWishlist, isInWishlist } = useWishlist();
-
-  const saved = isInWishlist(product.id);
+  const { toggleWishlist, isInWishlist: saved } = useWishlistProduct(product);
 
   // Discount Calculation
   const discount = Number(product.discountPercentage) || 0;
@@ -27,11 +26,14 @@ function ProductInfo({ product }) {
     : product.price;
 
   const {
-    averageRating,
-    totalReviews,
+    data: approvedReviews,
     isPending: ratingLoading,
     isError: ratingError,
-  } = useProductRating(product.id);
+  } = useProductReviews(product.id);
+  const { averageRating, totalReviews } = useMemo(
+    () => calculateRating(approvedReviews),
+    [approvedReviews],
+  );
 
   // Add to Cart
   function handleAddToCart() {
@@ -50,7 +52,7 @@ function ProductInfo({ product }) {
 
   // Add or Remove Wishlist
   function handleWishlist() {
-    toggleWishlist(product);
+    toggleWishlist();
 
     toast.success(saved ? "Removed from wishlist!" : "Added to wishlist!");
   }

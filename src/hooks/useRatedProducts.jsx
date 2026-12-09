@@ -3,15 +3,15 @@ import { useMemo } from "react";
 import { useProducts } from "./useProducts";
 import { useProductRating } from "./useProductRating";
 
-export function useRatedProducts() {
-  const productsQuery = useProducts();
+export function useRatedProducts({ enabled = true } = {}) {
+  const productsQuery = useProducts({ enabled });
 
   const {
     ratings,
     isPending: ratingsLoading,
     isError: ratingsError,
     refetch: refetchRatings,
-  } = useProductRating();
+  } = useProductRating({ enabled });
 
   const products = useMemo(() => {
     return (productsQuery.data || []).map((product) => {

@@ -1,9 +1,6 @@
-import { useEffect } from "react";
-
-import { useRatedProducts } from "../hooks/useRatedProducts";
-import { useCategories } from "../hooks/useProducts";
+import { useCatalog } from "../hooks/useCatalog";
+import { useCategories, useMaxProductPrice } from "../hooks/useProducts";
 import { useProductFilters } from "../hooks/useProductFilters";
-import { usePagination } from "../hooks/usePagination";
 import SEO from "../components/common/SEO";
 import ErrorMessage from "../components/common/ErrorMessage";
 import ProductGrid from "../components/products/ProductGrid";
@@ -14,14 +11,19 @@ import Pagination from "../components/common/Pagination";
 import Loader from "../components/common/Loader";
 import { COLLECTIONS } from "../config/collections";
 function Products() {
+  const { data: priceLimit = 0 } = useMaxProductPrice();
+  const { data: categories = [] } = useCategories();
+  const filters = useProductFilters({ priceLimit });
   const {
-    data: products = [],
+    products,
+    total,
     isPending,
     isError,
     refetch,
-  } = useRatedProducts();
-
-  const { data: categories = [] } = useCategories();
+    currentPage,
+    totalPages,
+    setCurrentPage,
+  } = useCatalog(filters);
 
   const {
     search,
@@ -30,34 +32,15 @@ function Products() {
     setCategory,
     maxPrice,
     setMaxPrice,
-    priceLimit,
     rating,
     setRating,
     sort,
     setSort,
-    sortedProducts,
     resetFilters,
     offersOnly,
     collection,
     topRatedOnly,
-  } = useProductFilters(products);
-
-  const { currentPage, setCurrentPage, totalPages, paginatedItems } =
-    usePagination(sortedProducts, 12);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [
-    search,
-    category,
-    maxPrice,
-    rating,
-    sort,
-    offersOnly,
-    collection,
-    topRatedOnly,
-    setCurrentPage,
-  ]);
+  } = filters;
 
   function handlePageChange(page) {
     setCurrentPage(page);
@@ -115,10 +98,10 @@ function Products() {
           </div>
 
           <p className="text-sm text-gray-500 mb-5">
-            Showing {paginatedItems.length} of {sortedProducts.length} products
+            Showing {products.length} of {total} products
           </p>
 
-          <ProductGrid products={paginatedItems} />
+          <ProductGrid products={products} />
 
           <Pagination
             currentPage={currentPage}

@@ -12,11 +12,15 @@ export function useUpdateStock() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({
+          queryKey: ["catalog"],
+        }),
+
+        queryClient.invalidateQueries({
           queryKey: ["products"],
         }),
 
         queryClient.invalidateQueries({
-          queryKey: ["product"],
+          queryKey: ["featured-products"],
         }),
 
         queryClient.invalidateQueries({

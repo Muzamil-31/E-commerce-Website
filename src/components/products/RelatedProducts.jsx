@@ -1,15 +1,29 @@
-import { useProducts } from "../../hooks/useProducts";
+import { useQuery } from "@tanstack/react-query";
+import { getRelatedProducts } from "../../services/productService";
 import ProductGrid from "./ProductGrid";
+import ErrorMessage from "../common/ErrorMessage";
 
 function RelatedProducts({ product }) {
-  const { data: products = [] } = useProducts();
+  const {
+    data: relatedProducts = [],
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["products", "related", product.category, product.id],
+    queryFn: () => getRelatedProducts(product.category, product.id),
+    enabled: Boolean(product.category),
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
 
-  const relatedProducts = products
-    .filter(
-      (item) => item.category === product.category && item.id !== product.id,
-    )
-    .slice(0, 4);
-
+  if (isError) {
+    return (
+      <ErrorMessage
+        message="Failed to load related products."
+        onRetry={refetch}
+      />
+    );
+  }
   if (relatedProducts.length === 0) return null;
 
   return (

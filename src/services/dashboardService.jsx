@@ -1,67 +1,78 @@
-import { collection, getDocs } from "firebase/firestore";
+import {
+  collection,
+  getAggregateFromServer,
+  getCountFromServer,
+  getDocsFromServer,
+  limit,
+  orderBy,
+  query,
+  sum,
+  where,
+} from "firebase/firestore";
+
 import { db } from "../config/firebase";
+import { PAYMENT_STATUS } from "../utils/paymentStatus";
 import { getAllPayments } from "./paymentService";
 import { calculatePaymentStats } from "../utils/calculatePaymentStats";
 
 export async function getDashboardStats() {
-  const [productSnap, orderSnap, userSnap] = await Promise.all([
-    getDocs(collection(db, "products")),
-    getDocs(collection(db, "orders")),
-    getDocs(collection(db, "users")),
+  const products = collection(db, "products");
+  const orders = collection(db, "orders");
+  const users = collection(db, "users");
+
+  const [
+    productCountSnapshot,
+    lowStockSnapshot,
+    orderCountSnapshot,
+    pendingOrderSnapshot,
+    customerCountSnapshot,
+    paidRevenueSnapshot,
+    recentOrderSnapshot,
+    pendingOrderCandidatesSnapshot,
+    payments,
+  ] = await Promise.all([
+    getCountFromServer(query(products)),
+    getCountFromServer(query(products, where("stock", "<=", 10))),
+    getCountFromServer(query(orders)),
+    getCountFromServer(query(orders, where("status", "==", "Placed"))),
+    getCountFromServer(query(users, where("role", "==", "customer"))),
+    getAggregateFromServer(
+      query(orders, where("paymentStatus", "==", PAYMENT_STATUS.PAID)),
+      { totalRevenue: sum("total") },
+    ),
+    getDocsFromServer(
+      query(
+        orders,
+        orderBy("createdAt", "desc"),
+        limit(5),
+      ),
+    ),
+    getDocsFromServer(
+      query(
+        orders,
+        where("paymentStatus", "==", PAYMENT_STATUS.PENDING),
+      ),
+    ),
+    getAllPayments(),
   ]);
 
-  const products = productSnap.docs.map((doc) => ({
-    ...doc.data(),
-    id: doc.id,
+  const recentOrders = recentOrderSnapshot.docs.map((item) => ({
+    ...item.data(),
+    id: item.id,
   }));
-
-  const orders = orderSnap.docs.map((doc) => ({
-    ...doc.data(),
-    id: doc.id,
+  const pendingOrderCandidates = pendingOrderCandidatesSnapshot.docs.map((item) => ({
+    ...item.data(),
+    id: item.id,
   }));
-
-  const users = userSnap.docs.map((doc) => ({
-    ...doc.data(),
-    id: doc.id,
-  }));
-
-  const payments = await getAllPayments();
-  const paymentStats = calculatePaymentStats(payments, orders);
-
-  const totalProducts = products.length;
-
-  const totalOrders = orders.length;
-
-  const totalCustomers = users.filter(
-    (user) => user.role === "customer",
-  ).length;
-
-  const totalRevenue = orders
-    .filter((order) => order.paymentStatus === "Paid")
-    .reduce((total, order) => total + Number(order.total || 0), 0);
-
-  const lowStockProducts = products.filter(
-    (product) => product.stock <= 10,
-  ).length;
-
-  const pendingOrders = orders.filter(
-    (order) => order.status === "Placed",
-  ).length;
-
-  const recentOrders = [...orders]
-    .sort(
-      (a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0),
-    )
-    .slice(0, 5);
 
   return {
-    totalProducts,
-    totalOrders,
-    totalCustomers,
-    totalRevenue,
-    lowStockProducts,
-    pendingOrders,
+    totalProducts: productCountSnapshot.data().count,
+    totalOrders: orderCountSnapshot.data().count,
+    totalCustomers: customerCountSnapshot.data().count,
+    totalRevenue: Number(paidRevenueSnapshot.data().totalRevenue || 0),
+    lowStockProducts: lowStockSnapshot.data().count,
+    pendingOrders: pendingOrderSnapshot.data().count,
     recentOrders,
-    paymentStats,
+    paymentStats: calculatePaymentStats(payments, pendingOrderCandidates),
   };
 }
