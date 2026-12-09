@@ -1,12 +1,20 @@
+import { createAction } from "@reduxjs/toolkit";
 import { getStorage, setStorage } from "../utils/storage";
 
 const CART_KEY = "shopnest_cart";
 const WISHLIST_KEY = "shopnest_wishlist";
+let activeUserId = null;
+
+export const hydrateState = createAction("session/hydrate");
+
+function getUserStorageKey(key, userId) {
+  return userId ? `${key}:${encodeURIComponent(userId)}` : key;
+}
 
 // Load saved state
-export function loadState() {
-  const cart = getStorage(CART_KEY, []);
-  const wishlist = getStorage(WISHLIST_KEY, []);
+export function loadState(userId = activeUserId) {
+  const cart = getStorage(getUserStorageKey(CART_KEY, userId), []);
+  const wishlist = getStorage(getUserStorageKey(WISHLIST_KEY, userId), []);
 
   return {
     cart: {
@@ -29,9 +37,16 @@ export function loadState() {
   };
 }
 
+export function setPersistenceUser(userId) {
+  activeUserId = userId || null;
+  return loadState(activeUserId);
+}
+
 // Save Redux state
 export function saveState(state) {
-  setStorage(CART_KEY, state.cart.items);
-
-  setStorage(WISHLIST_KEY, state.wishlist.items);
+  setStorage(getUserStorageKey(CART_KEY, activeUserId), state.cart.items);
+  setStorage(
+    getUserStorageKey(WISHLIST_KEY, activeUserId),
+    state.wishlist.items,
+  );
 }

@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { hydrateState } from "../persistState";
 
 const initialState = {
   items: [],
@@ -92,6 +93,11 @@ const wishlistSlice = createSlice({
         ];
       });
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(hydrateState, (state, action) => {
+      state.items = action.payload.wishlist.items;
+    });
   },
 });
 

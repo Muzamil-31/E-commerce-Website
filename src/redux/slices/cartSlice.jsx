@@ -2,6 +2,7 @@ import {
   createSlice,
   createSelector
 } from "@reduxjs/toolkit";
+import { hydrateState } from "../persistState";
 
 const initialState = {
   items: []
@@ -113,7 +114,13 @@ const cartSlice = createSlice({
         }];
       });
     }
-  }
+  },
+
+  extraReducers: (builder) => {
+    builder.addCase(hydrateState, (state, action) => {
+      state.items = action.payload.cart.items;
+    });
+  },
 });
 
 // Export actions

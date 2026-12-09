@@ -1,14 +1,21 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { onAuthStateChanged } from "firebase/auth";
+import { useQueryClient } from "@tanstack/react-query";
+import { useDispatch } from "react-redux";
 
 import { auth } from "../config/firebase";
 import { AuthContext } from "./AuthContext";
 import { getUserProfile } from "../services/userService";
+import { getSessionActivityStorageKey } from "../config/sessionConfig";
+import { hydrateState, setPersistenceUser } from "../redux/persistState";
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient();
+  const dispatch = useDispatch();
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
+  const previousUid = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -16,6 +23,27 @@ export function AuthProvider({ children }) {
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       const currentRequest = ++requestId;
+      const nextUid = currentUser?.uid || null;
+
+      if (previousUid.current !== nextUid) {
+        queryClient.clear();
+
+        if (previousUid.current) {
+          try {
+            window.localStorage.removeItem(
+              getSessionActivityStorageKey(previousUid.current),
+            );
+          } catch (error) {
+            console.error(
+              "Unable to clear the previous session state:",
+              error,
+            );
+          }
+        }
+
+        dispatch(hydrateState(setPersistenceUser(nextUid)));
+      }
+      previousUid.current = nextUid;
 
       setLoading(true);
       setUser(currentUser);
@@ -42,7 +70,7 @@ export function AuthProvider({ children }) {
       active = false;
       unsubscribe();
     };
-  }, []);
+  }, [dispatch, queryClient]);
 
   const isAdmin = role === "admin";
 
