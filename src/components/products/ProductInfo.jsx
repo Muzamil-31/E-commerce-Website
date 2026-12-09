@@ -30,10 +30,11 @@ function ProductInfo({ product }) {
     isPending: ratingLoading,
     isError: ratingError,
   } = useProductReviews(product.id);
-  const { averageRating, totalReviews } = useMemo(
-    () => calculateRating(approvedReviews),
-    [approvedReviews],
+  const ratingSummary = useMemo(
+    () => calculateRating(approvedReviews, product.reviews),
+    [approvedReviews, product.reviews],
   );
+  const originalRating = Number(product.rating) || 0;
 
   // Add to Cart
   function handleAddToCart() {
@@ -71,21 +72,34 @@ function ProductInfo({ product }) {
 
       {/* Product Rating */}
       <div className="flex flex-wrap items-center gap-2 min-h-7 mt-4">
-        {ratingLoading ? (
-          <span className="text-sm text-gray-500">Loading ratings...</span>
-        ) : ratingError ? (
-          <span className="text-sm text-gray-500">Ratings unavailable</span>
-        ) : totalReviews > 0 ? (
+        {!ratingLoading && !ratingError && ratingSummary.totalReviews > 0 && (
           <>
-            <RatingStars rating={averageRating} />
+            <RatingStars rating={ratingSummary.averageRating} />
 
             <span className="text-sm text-gray-500">
-              ({totalReviews} reviews)
+              {ratingSummary.sampleReviewCount > 0
+                ? `${ratingSummary.customerReviewCount} customer, ${ratingSummary.sampleReviewCount} sample`
+                : `${ratingSummary.customerReviewCount} customer reviews`}
             </span>
           </>
-        ) : (
-          <span className="text-sm text-gray-500">No customer ratings yet</span>
         )}
+        {ratingLoading && (
+          <span className="text-sm text-gray-500">Loading customer reviews...</span>
+        )}
+        {ratingError && (
+          <span className="text-sm text-gray-500">Customer reviews unavailable</span>
+        )}
+        {ratingSummary.sampleReviewCount === 0 && originalRating > 0 && (
+          <span className="text-sm text-gray-500">
+            Product rating: {originalRating.toFixed(1)}/5
+          </span>
+        )}
+        {!ratingLoading &&
+          !ratingError &&
+          ratingSummary.totalReviews === 0 &&
+          originalRating === 0 && (
+            <span className="text-sm text-gray-500">No ratings yet</span>
+          )}
       </div>
 
       {/* Product Price */}

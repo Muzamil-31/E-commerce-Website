@@ -58,13 +58,16 @@ function matchesProduct(product, filters, collections) {
   const matchesPrice =
     maxPrice === null || maxPrice === undefined || product.price <= maxPrice;
 
+  const hasRating =
+    product.reviewCount > 0 || Number(product.originalRating) > 0;
+  const ratingValue = Number(product.rating) || Number(product.originalRating) || 0;
+
   const matchesRating =
-    Number(rating) === 0 ||
-    (product.reviewCount > 0 && product.rating >= Number(rating));
+    Number(rating) === 0 || (hasRating && ratingValue >= Number(rating));
 
   const matchesTopRated =
     !topRatedOnly ||
-    (product.reviewCount > 0 && product.rating >= 4 && product.stock > 0);
+    (hasRating && ratingValue >= 4 && product.stock > 0);
 
   return (
     matchesSearch &&

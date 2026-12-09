@@ -2,12 +2,13 @@ import { useMemo } from "react";
 
 import { useProducts } from "./useProducts";
 import { useProductRating } from "./useProductRating";
+import { calculateRating } from "../utils/calculateRating";
 
 export function useRatedProducts({ enabled = true } = {}) {
   const productsQuery = useProducts({ enabled });
 
   const {
-    ratings,
+    reviewsByProduct,
     isPending: ratingsLoading,
     isError: ratingsError,
     refetch: refetchRatings,
@@ -15,24 +16,38 @@ export function useRatedProducts({ enabled = true } = {}) {
 
   const products = useMemo(() => {
     return (productsQuery.data || []).map((product) => {
-      const summary = ratings.get(String(product.id));
+      const sampleReviews = product.reviews;
+      const summary = calculateRating(
+        reviewsByProduct.get(String(product.id)) || [],
+        sampleReviews,
+      );
+      const originalRating = Number(product.rating) || 0;
+      const hasIndividualReviews = summary.totalReviews > 0;
 
       return {
         ...product,
-        rating: summary?.averageRating ?? 0,
-        reviewCount: summary?.totalReviews ?? 0,
+        originalRating,
+        rating: hasIndividualReviews ? summary.averageRating : originalRating,
+        reviewCount: summary.totalReviews,
+        customerReviewCount: summary.customerReviewCount,
+        sampleReviewCount: summary.sampleReviewCount,
         ratingLoading: ratingsLoading,
         ratingError: ratingsError,
       };
     });
-  }, [productsQuery.data, ratings, ratingsLoading, ratingsError]);
+  }, [
+    productsQuery.data,
+    reviewsByProduct,
+    ratingsLoading,
+    ratingsError,
+  ]);
 
   return {
     ...productsQuery,
     data: products,
 
-    isPending: productsQuery.isPending,
-    isError: productsQuery.isError,
+    isPending: productsQuery.isPending || ratingsLoading,
+    isError: productsQuery.isError || ratingsError,
 
     ratingsLoading,
     ratingsError,

@@ -1,27 +1,37 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 
-import { getTopRatedProducts } from "../services/productService";
-import { useProductRating } from "./useProductRating";
+import { useRatedProducts } from "./useRatedProducts";
 
 export function useTopRatedProducts() {
-  const ratingsQuery = useProductRating();
+  const ratedProductsQuery = useRatedProducts();
 
-  const productsQuery = useQuery({
-    queryKey: ["featured-products", "top-rated", ratingsQuery.dataUpdatedAt],
-    queryFn: () => getTopRatedProducts(ratingsQuery.ratings),
-    enabled: !ratingsQuery.isPending && !ratingsQuery.isError,
-    staleTime: 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-    retry: 1,
-  });
+  const products = useMemo(
+    () =>
+      ratedProductsQuery.data
+        .filter(
+          (product) =>
+            product.stock > 0 &&
+            product.rating >= 4 &&
+            (product.reviewCount > 0 || product.originalRating > 0),
+        )
+        .sort(
+          (a, b) =>
+            b.rating - a.rating ||
+            b.reviewCount - a.reviewCount ||
+            (String(a.id) < String(b.id)
+              ? -1
+              : String(a.id) > String(b.id)
+                ? 1
+                : 0),
+        )
+        .slice(0, 8),
+    [ratedProductsQuery.data],
+  );
 
   return {
-    data: productsQuery.data || [],
-    isPending:
-      ratingsQuery.isPending ||
-      (!ratingsQuery.isError && productsQuery.isPending),
-    isError: ratingsQuery.isError || productsQuery.isError,
-    refetch: () =>
-      Promise.all([ratingsQuery.refetch(), productsQuery.refetch()]),
+    data: products,
+    isPending: ratedProductsQuery.isPending,
+    isError: ratedProductsQuery.isError,
+    refetch: ratedProductsQuery.refetch,
   };
 }

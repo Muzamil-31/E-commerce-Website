@@ -11,6 +11,7 @@ import SearchBar from "../components/products/SearchBar";
 import Pagination from "../components/common/Pagination";
 import Loader from "../components/common/Loader";
 import { COLLECTIONS } from "../config/collections";
+import { useProductsWithRatings } from "../hooks/useProductsWithRatings";
 
 function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -24,6 +25,17 @@ function Products() {
     priceMax: filters.maxPrice === priceLimit ? null : filters.maxPrice,
     rating: filters.rating,
   });
+  const needsCombinedRatings =
+    filters.rating > 0 ||
+    catalog.sort === "rating" ||
+    catalog.topRatedOnly;
+  const pageRatingsQuery = useProductsWithRatings(catalog.products, {
+    enabled:
+      !catalog.isPending && !catalog.isError && !needsCombinedRatings,
+  });
+  const ratedProducts = needsCombinedRatings
+    ? catalog.products
+    : pageRatingsQuery.data;
 
   function handlePageChange(page) {
     const nextPage = Math.min(
@@ -130,7 +142,7 @@ function Products() {
             Showing {products.length} of {total} products
           </p>
 
-          <ProductGrid products={products} />
+          <ProductGrid products={ratedProducts} />
 
           <Pagination
             currentPage={currentPage}

@@ -1,6 +1,6 @@
 import ReviewCard from "./ReviewCard";
 
-function ReviewList({ reviews = [] }) {
+function ReviewList({ reviews = [], isSample = false }) {
   const safeReviews = Array.isArray(reviews) ? reviews : [];
 
   if (safeReviews.length === 0) {
@@ -13,6 +13,7 @@ function ReviewList({ reviews = [] }) {
         <ReviewCard
           key={review.id || `${review.reviewerEmail}-${index}`}
           review={review}
+          isSample={isSample}
         />
       ))}
     </div>

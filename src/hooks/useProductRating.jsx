@@ -15,18 +15,15 @@ export function useProductRating({ enabled = true } = {}) {
     queryKey: ["reviews", "approved"],
     queryFn: getAllApprovedReviews,
     enabled,
+    staleTime: 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    retry: 1,
+  });
 
-  staleTime: 60 * 1000,
-  gcTime: 10 * 60 * 1000,
-
-  refetchOnMount: true,
-  refetchOnWindowFocus: true,
-  refetchOnReconnect: true,
-
-  retry: 1,
-});
-
-  const ratings = useMemo(() => {
+  const { ratings, reviewsByProduct } = useMemo(() => {
     const groupedReviews = new Map();
 
     for (const review of reviews || []) {
@@ -39,17 +36,22 @@ export function useProductRating({ enabled = true } = {}) {
       groupedReviews.get(productId).push(review);
     }
 
-    const ratingMap = new Map();
+    const ratingMap = new Map(
+      [...groupedReviews].map(([productId, productReviews]) => [
+        productId,
+        calculateRating(productReviews),
+      ]),
+    );
 
-    for (const [productId, productReviews] of groupedReviews) {
-      ratingMap.set(productId, calculateRating(productReviews));
-    }
-
-    return ratingMap;
+    return {
+      ratings: ratingMap,
+      reviewsByProduct: groupedReviews,
+    };
   }, [reviews]);
 
   return {
     ratings,
+    reviewsByProduct,
     isPending,
     isError,
     refetch,

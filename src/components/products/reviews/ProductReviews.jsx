@@ -15,8 +15,12 @@ import {
   useUpdateReview,
   useDeleteReview,
 } from "../../../hooks/useReviews";
+import {
+  calculateRating,
+  getSampleReviews,
+} from "../../../utils/calculateRating";
 
-function ProductReviews({ productId, reviews = [] }) {
+function ProductReviews({ productId, reviews = [], originalRating = 0 }) {
   const { user, loading } = useAuth();
 
   const [isEditing, setIsEditing] = useState(false);
@@ -47,11 +51,12 @@ function ProductReviews({ productId, reviews = [] }) {
   const updateReviewMutation = useUpdateReview();
   const deleteReviewMutation = useDeleteReview();
 
-  const importedReviews = Array.isArray(reviews) ? reviews : [];
+  const importedReviews = getSampleReviews(reviews);
 
   const safeApprovedReviews = Array.isArray(approvedReviews)
     ? approvedReviews
     : [];
+  const ratingSummary = calculateRating(safeApprovedReviews, importedReviews);
 
   const handleAddReview = async (values) => {
     await addReviewMutation.mutateAsync({
@@ -85,7 +90,15 @@ function ProductReviews({ productId, reviews = [] }) {
       <h2 className="text-3xl font-bold mb-2">Customer Reviews</h2>
 
       <p className="text-gray-500 mb-8">
-        {safeApprovedReviews.length} customer reviews
+        {reviewsLoading
+          ? "Loading customer reviews..."
+          : reviewsError
+            ? "Customer review count unavailable"
+            : `${ratingSummary.customerReviewCount} customer reviews`}
+        {!reviewsLoading &&
+          !reviewsError &&
+          ratingSummary.sampleReviewCount > 0 &&
+          ` · ${ratingSummary.sampleReviewCount} sample reviews`}
       </p>
 
       {/* Customer review actions */}
@@ -189,7 +202,11 @@ function ProductReviews({ productId, reviews = [] }) {
         </div>
       ) : (
         <>
-          <RatingSummary reviews={safeApprovedReviews} />
+          <RatingSummary
+            reviews={safeApprovedReviews}
+            sampleReviews={importedReviews}
+            originalRating={originalRating}
+          />
 
           <ReviewList reviews={safeApprovedReviews} />
         </>
@@ -204,7 +221,7 @@ function ProductReviews({ productId, reviews = [] }) {
             Demonstration reviews imported with the product catalogue.
           </p>
 
-          <ReviewList reviews={importedReviews} />
+          <ReviewList reviews={importedReviews} isSample />
         </div>
       )}
     </section>

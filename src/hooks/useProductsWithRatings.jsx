@@ -19,7 +19,7 @@ export function useProductsWithRatings(products = [], { enabled = true } = {}) {
     retry: 1,
   });
 
-  const ratings = useMemo(() => {
+  const reviewsByProduct = useMemo(() => {
     const reviewsByProduct = new Map();
 
     for (const review of reviewsQuery.data || []) {
@@ -29,28 +29,39 @@ export function useProductsWithRatings(products = [], { enabled = true } = {}) {
       reviewsByProduct.set(productId, productReviews);
     }
 
-    return new Map(
-      [...reviewsByProduct].map(([productId, reviews]) => [
-        productId,
-        calculateRating(reviews),
-      ]),
-    );
+    return reviewsByProduct;
   }, [reviewsQuery.data]);
 
   const ratedProducts = useMemo(
     () =>
       products.map((product) => {
-        const rating = ratings.get(String(product.id));
+        const rating = calculateRating(
+          reviewsByProduct.get(String(product.id)) || [],
+          product.reviews,
+        );
+        const originalRating = Number(product.rating) || 0;
 
         return {
           ...product,
-          rating: rating?.averageRating ?? 0,
-          reviewCount: rating?.totalReviews ?? 0,
+          originalRating,
+          rating:
+            rating.totalReviews > 0
+              ? rating.averageRating
+              : originalRating,
+          reviewCount: rating.totalReviews,
+          customerReviewCount: rating.customerReviewCount,
+          sampleReviewCount: rating.sampleReviewCount,
           ratingLoading: enabled && reviewsQuery.isPending,
           ratingError: enabled && reviewsQuery.isError,
         };
       }),
-    [products, ratings, enabled, reviewsQuery.isPending, reviewsQuery.isError],
+    [
+      products,
+      reviewsByProduct,
+      enabled,
+      reviewsQuery.isPending,
+      reviewsQuery.isError,
+    ],
   );
 
   return {

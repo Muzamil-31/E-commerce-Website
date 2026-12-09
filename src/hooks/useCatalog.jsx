@@ -8,12 +8,9 @@ import {
   getProducts,
   getProductsByIds,
 } from "../services/productService";
-import {
-  filterAndSortProducts,
-  filterProducts,
-  sortProducts,
-} from "../utils/productFilters.js";
+import { filterAndSortProducts } from "../utils/productFilters.js";
 import { COLLECTIONS } from "../config/collections";
+import { useRatedProducts } from "./useRatedProducts";
 
 const DEFAULT_PAGE_SIZE = 12;
 
@@ -117,24 +114,33 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     [search, category, priceMax, rating, offersOnly, collection, topRatedOnly, sort],
   );
 
+  const needsCombinedRatings =
+    rating > 0 || topRatedOnly || sort === "rating";
+
   const fullCatalogQuery = useQuery({
     queryKey: ["products", "full-catalog"],
     queryFn: getProducts,
-    enabled: !canUseServerQuery,
+    enabled: !canUseServerQuery && !needsCombinedRatings,
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
+  const ratedCatalogQuery = useRatedProducts({
+    enabled: !canUseServerQuery && needsCombinedRatings,
+  });
+  const clientCatalog = needsCombinedRatings
+    ? ratedCatalogQuery.data
+    : fullCatalogQuery.data || [];
 
   const clientMatchingProducts = useMemo(
     () =>
       canUseServerQuery
         ? []
         : filterAndSortProducts(
-            fullCatalogQuery.data || [],
+            clientCatalog,
             filters,
             COLLECTIONS,
           ),
-    [canUseServerQuery, filters, fullCatalogQuery.data],
+    [canUseServerQuery, clientCatalog, filters],
   );
 
   // ================================================================
@@ -233,12 +239,16 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     ? false
     : isServerMode
       ? serverProductsQuery.isPending || totalQuery.isPending
-      : fullCatalogQuery.isPending;
+      : needsCombinedRatings
+        ? ratedCatalogQuery.isPending
+        : fullCatalogQuery.isPending;
   const isError = hasNoMatch
     ? false
     : isServerMode
       ? serverProductsQuery.isError || totalQuery.isError
-      : fullCatalogQuery.isError;
+      : needsCombinedRatings
+        ? ratedCatalogQuery.isError
+        : fullCatalogQuery.isError;
 
   const products = useMemo(() => {
     if (hasNoMatch) {
@@ -302,7 +312,9 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     // Actions
     refetch: isServerMode
       ? () => serverProductsQuery.refetch()
-      : () => fullCatalogQuery.refetch(),
+      : needsCombinedRatings
+        ? ratedCatalogQuery.refetch
+        : () => fullCatalogQuery.refetch(),
     fetchNextPage,
 
     // Sync products for cart/wishlist

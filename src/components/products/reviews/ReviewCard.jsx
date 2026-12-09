@@ -1,6 +1,6 @@
 import RatingStars from "./RatingStars";
 
-function ReviewCard({ review }) {
+function ReviewCard({ review, isSample = false }) {
   const reviewerName = review.reviewerName || "Customer";
 
   const reviewDate =
@@ -16,6 +16,10 @@ function ReviewCard({ review }) {
 
         <div>
           <h3 className="font-semibold">{reviewerName}</h3>
+
+          {isSample && (
+            <p className="text-xs text-amber-700 font-medium">Sample review</p>
+          )}
 
           <p className="text-sm text-gray-500">
             {reviewDate ? reviewDate.toLocaleDateString("en-IN") : ""}

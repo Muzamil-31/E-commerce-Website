@@ -20,6 +20,10 @@ function ProductCard({
   const originalPrice = hasDiscount
     ? product.price / (1 - discount / 100)
     : product.price;
+  const originalRating = Number(product.originalRating ?? product.rating) || 0;
+  const customerReviewCount =
+    product.customerReviewCount ?? product.reviewCount ?? 0;
+  const sampleReviewCount = product.sampleReviewCount ?? 0;
 
   function handleWishlist() {
     toggleWishlist();
@@ -76,8 +80,10 @@ function ProductCard({
           </h3>
 
           {/* Product Rating */}
-          <div className="flex items-center gap-2 text-sm min-h-6">
-            {product.reviewCount > 0 ? (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm min-h-6">
+            {product.ratingLoading ? (
+              <span className="text-gray-500">Loading reviews...</span>
+            ) : product.reviewCount > 0 ? (
               <>
                 <FaStar className="text-yellow-500" aria-hidden="true" />
 
@@ -86,8 +92,23 @@ function ProductCard({
                 </span>
 
                 <span className="text-gray-500">
-                  ({product.reviewCount} reviews)
+                  {sampleReviewCount > 0
+                    ? `(${customerReviewCount} customer, ${sampleReviewCount} sample)`
+                    : `(${customerReviewCount} customer reviews)`}
                 </span>
+                {sampleReviewCount === 0 && originalRating > 0 && (
+                  <span className="text-xs text-gray-500">
+                    Product rating: {originalRating.toFixed(1)}
+                  </span>
+                )}
+              </>
+            ) : originalRating > 0 ? (
+              <>
+                <FaStar className="text-yellow-500" aria-hidden="true" />
+                <span className="font-medium">
+                  {originalRating.toFixed(1)}
+                </span>
+                <span className="text-gray-500">Product rating</span>
               </>
             ) : (
               <span className="text-gray-600">No ratings yet</span>

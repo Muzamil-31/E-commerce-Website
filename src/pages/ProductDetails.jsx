@@ -52,6 +52,7 @@ function ProductDetails() {
         key={product.id}
         productId={product.id}
         reviews={product.reviews || []}
+        originalRating={product.rating}
       />
 
       <RelatedProducts product={product} />
