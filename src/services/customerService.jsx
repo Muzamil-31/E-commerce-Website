@@ -17,29 +17,40 @@ import { PAYMENT_STATUS } from "../utils/paymentStatus";
 const DEFAULT_PAGE_SIZE = 10;
 const MAX_IN_CLAUSE = 30;
 
+// Validate pagination values
+function normalizePage(value, fallback = 1) {
+  return Number.isSafeInteger(value) && value > 0 ? value : fallback;
+}
+
+// Calculate customer order statistics
 async function addOrderStatsToCustomers(customerDocs, ordersCollection) {
   const customerIds = customerDocs.map((item) => item.id);
   const orderStats = new Map();
 
   for (let i = 0; i < customerIds.length; i += MAX_IN_CLAUSE) {
     const chunk = customerIds.slice(i, i + MAX_IN_CLAUSE);
+
     const orderQuery = query(ordersCollection, where("userId", "in", chunk));
+
     const orderSnapshot = await getDocsFromServer(orderQuery);
 
     for (const orderDoc of orderSnapshot.docs) {
       const order = orderDoc.data();
+
       const stats = orderStats.get(order.userId) || {
         totalOrders: 0,
         totalSpent: 0,
       };
 
       stats.totalOrders += 1;
+
       if (
         order.paymentStatus === PAYMENT_STATUS.PAID &&
         Number.isFinite(order.total)
       ) {
         stats.totalSpent += order.total;
       }
+
       orderStats.set(order.userId, stats);
     }
   }
@@ -67,16 +78,21 @@ export async function getCustomers({
 } = {}) {
   const customersCollection = collection(db, "users");
   const ordersCollection = collection(db, "orders");
-  const requestedPage = Number.isSafeInteger(page) && page > 0 ? page : 1;
+
+  const requestedPage = normalizePage(page);
+  const validPageSize = normalizePage(pageSize, DEFAULT_PAGE_SIZE);
 
   const customerQuery = query(
     customersCollection,
     where("role", "==", "customer"),
+    orderBy("createdAt", "desc"),
   );
 
+  // Get total customers matching the ordered query
   const totalSnapshot = await getCountFromServer(customerQuery);
+
   const total = totalSnapshot.data().count;
-  const totalPages = Math.ceil(total / pageSize);
+  const totalPages = Math.ceil(total / validPageSize);
 
   if (total === 0 || requestedPage > totalPages) {
     return {
@@ -88,9 +104,11 @@ export async function getCustomers({
 
   let cursor = requestedPage === 1 ? null : lastDoc;
 
-  if (!lastDoc) {
+  // Resolve cursor for direct URL navigation
+  if (!cursor && requestedPage > 1) {
     for (let cursorPage = 1; cursorPage < requestedPage; cursorPage += 1) {
-      const cursorConstraints = [orderBy("createdAt", "desc"), limit(pageSize)];
+      const cursorConstraints = [limit(validPageSize)];
+
       if (cursor) {
         cursorConstraints.push(startAfter(cursor));
       }
@@ -99,7 +117,8 @@ export async function getCustomers({
         query(customerQuery, ...cursorConstraints),
       );
 
-      if (cursorSnapshot.empty) {
+      // Stop when there are no more pages
+      if (cursorSnapshot.docs.length < validPageSize) {
         return {
           customers: [],
           lastDoc: null,
@@ -107,15 +126,13 @@ export async function getCustomers({
         };
       }
 
-      cursor = cursorSnapshot.docs[cursorSnapshot.docs.length - 1] || null;
-
-      if (cursorSnapshot.docs.length < pageSize) {
-        break;
-      }
+      cursor = cursorSnapshot.docs[cursorSnapshot.docs.length - 1];
     }
   }
 
-  const constraints = [orderBy("createdAt", "desc"), limit(pageSize)];
+  // Fetch requested page
+  const constraints = [limit(validPageSize)];
+
   if (cursor) {
     constraints.push(startAfter(cursor));
   }
@@ -123,6 +140,7 @@ export async function getCustomers({
   const customerSnap = await getDocsFromServer(
     query(customerQuery, ...constraints),
   );
+
   const customerDocs = customerSnap.docs;
 
   if (customerDocs.length === 0) {
@@ -142,7 +160,7 @@ export async function getCustomers({
     customers,
 
     lastDoc:
-      customerDocs.length === pageSize
+      requestedPage < totalPages && customerDocs.length === validPageSize
         ? customerDocs[customerDocs.length - 1]
         : null,
 
@@ -150,22 +168,28 @@ export async function getCustomers({
   };
 }
 
-// Get all customers for full-population client-side search.
+// Get all customers for full-list searching
 export async function getAllCustomers() {
   const customersCollection = collection(db, "users");
   const ordersCollection = collection(db, "orders");
+
   const customerQuery = query(
     customersCollection,
     where("role", "==", "customer"),
     orderBy("createdAt", "desc"),
   );
+
   const customerSnapshot = await getDocsFromServer(customerQuery);
+
   const customers = await addOrderStatsToCustomers(
     customerSnapshot.docs,
     ordersCollection,
   );
 
-  return { customers, total: customers.length };
+  return {
+    customers,
+    total: customers.length,
+  };
 }
 
 // Get individual customer details with paginated orders
@@ -173,6 +197,9 @@ export async function getCustomerById(
   id,
   { page = 1, pageSize = DEFAULT_PAGE_SIZE } = {},
 ) {
+  const requestedPage = normalizePage(page);
+  const validPageSize = normalizePage(pageSize, DEFAULT_PAGE_SIZE);
+
   const customerRef = doc(db, "users", id);
 
   const customerSnap = await getDocFromServer(customerRef);
@@ -197,6 +224,7 @@ export async function getCustomerById(
   }));
 
   const totalOrders = allOrders.length;
+
   const deliveredOrders = allOrders.filter(
     (order) => order.status === "Delivered",
   ).length;
@@ -212,7 +240,14 @@ export async function getCustomerById(
     return total;
   }, 0);
 
-  const orders = allOrders.slice((page - 1) * pageSize, page * pageSize);
+  const totalPages = Math.ceil(totalOrders / validPageSize);
+
+  const currentPage = Math.min(requestedPage, Math.max(1, totalPages));
+
+  const orders = allOrders.slice(
+    (currentPage - 1) * validPageSize,
+    currentPage * validPageSize,
+  );
 
   return {
     ...customerSnap.data(),
@@ -221,8 +256,8 @@ export async function getCustomerById(
     totalOrders,
     deliveredOrders,
     totalSpent,
-    currentPage: page,
-    totalPages: Math.ceil(totalOrders / pageSize),
+    currentPage,
+    totalPages,
   };
 }
 
