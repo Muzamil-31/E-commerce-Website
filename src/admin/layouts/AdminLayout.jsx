@@ -3,7 +3,6 @@ import { Outlet, useLocation } from "react-router-dom";
 
 import AdminSidebar from "../components/layout/AdminSidebar";
 import AdminNavbar from "../components/layout/AdminNavbar";
-// import AdminSidebar from "./AdminSidebar";
 import Loader from "../../components/common/Loader";
 import ErrorBoundary from "../../components/common/ErrorBoundary";
 

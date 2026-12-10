@@ -1,8 +1,8 @@
 # ShopNest E-commerce Application
 
-ShopNest is a React single-page e-commerce application with a customer storefront and an administrator dashboard. It uses Firebase Authentication and Cloud Firestore directly from the browser; it does not include a separate application server or Firebase Cloud Functions.
+ShopNest is a browser-based React e-commerce application with a customer storefront and an administrator dashboard. It uses Firebase Authentication and Cloud Firestore directly through the Firebase JavaScript SDK; it has no project-owned backend server or Cloud Functions.
 
-The repository contains working storefront, catalog, account, order, review, and administration flows. Some payment options and deployment/security configuration remain incomplete; see [Implementation status](#implementation-status-and-limitations).
+Customers can browse and search products, manage a locally persisted cart and wishlist, place orders, and submit reviews. Administrators manage catalog, orders, customers, reviews, inventory, and manual UPI verification. COD and bank transfer workflows, Firebase security rules, and hosting configuration are incomplete; see [Implementation status](#implementation-status-and-limitations).
 
 ## Table of Contents
 
@@ -53,7 +53,7 @@ The project demonstrates a full shopping workflow: customers can browse products
 | Firestore Security Rules | Not included in this repository; must be configured and tested in Firebase |
 | Automated tests | Focused catalog-query and filtering tests use Node's built-in test runner; there is no project-wide end-to-end suite |
 | Hosting/deployment configuration | No Firebase Hosting, Vercel, or Netlify configuration is present |
-| Product migration utility | Source utility exists but is not connected to a page or action; Axios is declared in `package.json` and `package-lock.json` |
+| Product migration utility | A DummyJSON import helper is retained for maintenance but is not connected to the UI or an npm command; it is not a supported production migration workflow |
 | Currency consistency | UPI is configured for INR and the shared price formatter displays INR, but the admin product form labels its price input with `$`; confirm product data uses the intended currency |
 
 ## 2. Technology Stack
@@ -72,8 +72,8 @@ The project demonstrates a full shopping workflow: customers can browse products
 | React Hot Toast | Success and error notifications |
 | React Icons | Interface icons |
 | `qrcode.react` | Rendering a QR code from a generated UPI payment URI |
-| Motion | Installed animation-library dependency; no imports from the application source were found |
-| Axios | Declared as a direct dependency in `package.json` and `package-lock.json`; imported by the dormant product migration utility |
+| Motion | SVG animation for the shared status indicator |
+| Axios | Used only by the retained DummyJSON product import helper |
 | ESLint | Linting, with JavaScript, React Hooks, and React Refresh configurations |
 | Native browser APIs | `localStorage` for cart/wishlist persistence and Web Crypto for newsletter document IDs |
 
@@ -89,7 +89,7 @@ The application source is JavaScript/JSX; TypeScript is not configured. Firebase
 - Add products to a cart and wishlist, change quantities, and remove items. Cart quantities are checked against current stock when catalog data is synchronized and again during order placement.
 - Submit checkout details and create an order after the service rechecks current product prices and stock.
 - View a profile summary, account role, and email-verification state; log out. Profile editing is not implemented.
-- Review order history, order details, payment status, and order progress.
+- Review paginated order history, order details, payment status, and order progress.
 - Submit and edit product reviews after an eligible order is delivered. Reviews are displayed publicly after administrator approval; customers can delete their own review.
 - Subscribe to the newsletter.
 - For UPI orders, view a dynamic QR code or open a UPI app, submit a transaction reference, and view the verification status.
@@ -101,7 +101,7 @@ The application source is JavaScript/JSX; TypeScript is not configured. Firebase
 - Create, edit, and delete categories. A category cannot be deleted while products still reference it.
 - View inventory and update stock quantities.
 - Search and filter orders, inspect order/customer/shipping/payment details, and move orders through allowed statuses or cancel eligible orders.
-- View customer profiles and order summaries.
+- View customer profiles, order totals, and paginated order histories.
 - Review customer submissions, approve or reject reviews, and delete reviews.
 - Search and filter payments, then manually confirm a pending UPI payment as received or not received.
 
@@ -113,7 +113,7 @@ Cash on Delivery and Bank Account Transfer should not be treated as complete pay
 
 ## 4. Project Structure
 
-The tree below lists the project source and configuration files. Generated `dist/` output and installed `node_modules/` are omitted; both are ignored by Git.
+The tree below highlights the project's main source and configuration files. Generated `dist/` output and installed `node_modules/` are omitted; both are ignored by Git.
 
 ```text
 .
@@ -141,7 +141,6 @@ The tree below lists the project source and configuration files. Generated `dist
 │           ├── mens-fashion.webp
 │           └── womens-fashion.webp
 └── src/
-    ├── App.css
     ├── App.jsx
     ├── index.css
     ├── main.jsx
@@ -201,13 +200,8 @@ The tree below lists the project source and configuration files. Generated `dist
     │       ├── ManageProducts.jsx
     │       ├── ManageReviews.jsx
     │       └── OrderDetails.jsx
-    ├── assets/
-    │   ├── hero.png
-    │   ├── react.svg
-    │   └── vite.svg
     ├── components/
     │   ├── app/
-    │   │   ├── AuthCacheSync.jsx
     │   │   ├── ProductSync.jsx
     │   │   └── ScrollToTop.jsx
     │   ├── cart/
@@ -223,8 +217,11 @@ The tree below lists the project source and configuration files. Generated `dist
     │   │   ├── PaymentQRCode.jsx
     │   │   ├── PaymentReferenceForm.jsx
     │   │   ├── PaymentStatus.jsx
-    │   │   ├── ResumePaymentButton.jsx
-    │   │   └── UPIPayment.jsx
+    │   │   └── ResumePaymentButton.jsx
+    │   ├── auth/
+    │   │   ├── PasswordInput.jsx
+    │   │   ├── PasswordStrength.jsx
+    │   │   └── SessionTimeout.jsx
     │   ├── common/
     │   │   ├── ErrorBoundary.jsx
     │   │   ├── ErrorMessage.jsx
@@ -250,8 +247,6 @@ The tree below lists the project source and configuration files. Generated `dist
     │   │   │   └── HeroBanner.jsx
     │   │   ├── newsletter/Newsletter.jsx
     │   │   ├── offers/ExclusiveOffers.jsx
-    │   │   ├── recentlyViewed/RecentlyViewed.jsx
-    │   │   ├── recommendations/RecommendedProducts.jsx
     │   │   └── topRated/TopRatedProducts.jsx
     │   ├── layout/
     │   │   ├── Footer.jsx
@@ -269,7 +264,6 @@ The tree below lists the project source and configuration files. Generated `dist
     │   │   ├── ProductImages.jsx
     │   │   ├── ProductInfo.jsx
     │   │   ├── ProductPolicies.jsx
-    │   │   ├── ProductReviews.jsx
     │   │   ├── ProductSort.jsx
     │   │   ├── RelatedProducts.jsx
     │   │   ├── SearchBar.jsx
@@ -286,7 +280,8 @@ The tree below lists the project source and configuration files. Generated `dist
     │   ├── collections.jsx
     │   ├── firebase.jsx
     │   ├── firestoreApi.jsx
-    │   └── paymentConfig.jsx
+    │   ├── paymentConfig.jsx
+    │   └── sessionConfig.jsx
     ├── context/
     │   ├── AuthContext.jsx
     │   └── AuthProvider.jsx
@@ -294,6 +289,9 @@ The tree below lists the project source and configuration files. Generated `dist
     │   ├── useAdminPayments.jsx
     │   ├── useAuth.jsx
     │   ├── useCart.jsx
+    │   ├── useCatalog.jsx
+    │   ├── useFeaturedProducts.jsx
+    │   ├── useIdleTimeout.jsx
     │   ├── useNewsletter.jsx
     │   ├── useOrders.jsx
     │   ├── usePagination.jsx
@@ -302,8 +300,9 @@ The tree below lists the project source and configuration files. Generated `dist
     │   ├── useProductRating.jsx
     │   ├── useProductSync.jsx
     │   ├── useProducts.jsx
+    │   ├── useProductsWithRatings.jsx
     │   ├── useRatedProducts.jsx
-    │   ├── useRecentlyViewed.jsx
+    │   ├── useTopRatedProducts.jsx
     │   ├── useReviews.jsx
     │   └── useWishlist.jsx
     ├── layouts/MainLayout.jsx
@@ -321,6 +320,7 @@ The tree below lists the project source and configuration files. Generated `dist
     │   ├── Products.jsx
     │   ├── Profile.jsx
     │   ├── Register.jsx
+    │   ├── ResetPassword.jsx
     │   ├── Wishlist.jsx
     │   └── admin/ManagePayments.jsx
     ├── redux/
@@ -347,8 +347,12 @@ The tree below lists the project source and configuration files. Generated `dist
     │   ├── reviewService.jsx
     │   └── userService.jsx
     ├── utils/
+    │   ├── calculatePasswordStrength.jsx
+    │   ├── catalogQuery.jsx
+    │   ├── catalogQuery.test.js
     │   ├── calculatePaymentStats.jsx
     │   ├── calculateRating.jsx
+    │   ├── chunkArray.jsx
     │   ├── firestoreMapper.jsx
     │   ├── formatPaymentAmount.jsx
     │   ├── formatPrice.jsx
@@ -358,9 +362,12 @@ The tree below lists the project source and configuration files. Generated `dist
     │   ├── orderStatus.jsx
     │   ├── paymentMethods.jsx
     │   ├── paymentStatus.jsx
+    │   ├── privateQueryCache.jsx
+    │   ├── productFilters.jsx
     │   ├── reviewStatus.jsx
     │   └── storage.jsx
     └── validation/
+        ├── authValidation.jsx
         ├── categoryValidation.jsx
         ├── checkoutValidation.jsx
         ├── loginValidation.jsx
@@ -428,6 +435,7 @@ All page components are loaded with `React.lazy` under a `Suspense` fallback. Ac
 | `/login` | `Login` | Sign in | Public |
 | `/register` | `Register` | Create account | Public |
 | `/forgot-password` | `ForgotPassword` | Request password reset | Public |
+| `/reset-password` | `ResetPassword` | Complete password reset from an email link | Public |
 | `/checkout` | `Checkout` | Shipping details and order placement | Signed-in user |
 | `/payment/:orderId` | `Payment` | UPI QR, reference submission, and status | Signed-in user |
 | `/profile` | `Profile` | View account details and log out | Signed-in user |
@@ -548,7 +556,7 @@ erDiagram
 
 ### Prerequisites
 
-- Node.js version supported by the Vite version in `package.json`, and npm.
+- Node.js `^20.19.0` or `>=22.12.0` and npm, as required by the installed Vite version.
 - Git, to clone the repository.
 - A Firebase project with a web app registered.
 - Firebase Authentication providers and a Cloud Firestore database configured.
@@ -559,16 +567,16 @@ erDiagram
 ```bash
 git clone https://github.com/Muzamil-31/E-commerce-Website.git
 cd E-commerce-Website
-npm install
+npm ci
 ```
 
 ### Configure Firebase
 
-1. Copy `.env.example` to `.env.local` in the repository root.
-2. Replace placeholders with values from the Firebase web app configuration and your intended UPI recipient configuration. Do not commit `.env.local`.
+1. Copy `.env.example` to `.env.local` in the repository root (`cp .env.example .env.local`, or `Copy-Item .env.example .env.local` in PowerShell).
+2. In Firebase Console, register a web app and copy its configuration values into `.env.local`. Set the UPI recipient ID and display name if using UPI. Do not commit `.env.local`.
 3. In Firebase Authentication, enable Email/Password and Google sign-in and configure authorized domains.
 4. Create a Cloud Firestore database and deploy restrictive Security Rules appropriate for the app. No rules are supplied here.
-5. Add the expected product and category documents, or use a trusted import process. The repository's migration helper is not connected to the UI and imports Axios, which is declared in the project dependencies.
+5. Add the expected product and category documents through a trusted import process.
 6. Assign administrator roles only through a trusted process. New user profiles default to `customer`.
 
 ### Run locally
@@ -578,6 +586,21 @@ npm run dev
 ```
 
 Vite prints the local development URL after startup.
+
+### Available npm scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the Vite development server |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Create the production bundle in `dist/` |
+| `npm run preview` | Serve the production bundle locally for inspection |
+
+There is no `npm test` script. Run the existing catalog tests with the Node command in [Testing](#16-testing).
+
+### Product migration status
+
+`src/services/productMigrationService.jsx` exports `migrateProducts()`, which fetches the sample catalog and categories from DummyJSON, skips IDs already present, and writes new documents to the configured Firestore project. It is not exposed through the UI or an npm script, so the repository has no supported migration command. Review the data mapping, Firestore permissions, and target project before invoking this maintenance helper; do not use it as a production store import workflow.
 
 ### Build and preview
 
@@ -616,7 +639,7 @@ VITE_FIREBASE_MEASURMENT_ID=your_optional_measurement_id
 | `VITE_FIREBASE_APP_ID` | Firebase web-app identifier |
 | `VITE_UPI_ID` | UPI recipient encoded into the payment URI |
 | `VITE_UPI_NAME` | Recipient display name encoded into the payment URI and displayed on the page |
-| `VITE_FIREBASE_MEASURMENT_ID` | Optional measurement ID passed to Firebase initialization. The variable is spelled `MEASURMENT` in the current source, and Analytics is not initialized. |
+| `VITE_FIREBASE_MEASURMENT_ID` | Optional legacy configuration value read by `firebase.jsx`; the key is spelled `MEASURMENT` in the current source. Analytics is not initialized. |
 
 Vite embeds variables prefixed with `VITE_` into client-side code. Firebase web configuration and the UPI recipient are therefore not server-side secrets. Never put service-account keys, private credentials, passwords, or other server secrets in these variables.
 

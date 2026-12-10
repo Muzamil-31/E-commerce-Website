@@ -343,10 +343,6 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
   // ================================================================
   // RETURN VALUES
   // ================================================================
-  console.log("Server Error:", serverProductsQuery.error);
-  console.log("Count Error:", totalQuery.error);
-  console.log("Client Error:", fullCatalogQuery.error);
-  console.log("Rating Error:", ratedCatalogQuery.error);
   return {
     // Data
     products,
