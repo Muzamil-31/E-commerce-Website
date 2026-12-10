@@ -1,13 +1,3 @@
-// Pure catalog query-planning helpers.
-//
-// These functions describe which Firestore `where` / `orderBy` clauses a
-// catalog page needs WITHOUT importing the Firestore SDK, so the plan is
-// unit-testable in plain Node.js and the SDK mapping stays in one place
-// (`src/services/productService.jsx`).
-
-// `name-asc`, `name-desc` and `rating` stay client-side because their ordering
-// is derived or locale-aware. `newest` also stays client-side so products
-// without a createdAt field retain the existing zero-timestamp ordering.
 export const CATALOG_SORT_FIELDS = {
   newest: [{ field: "createdAt", direction: "desc" }],
   "price-low": [{ field: "price", direction: "asc" }],
@@ -21,10 +11,7 @@ const CLIENT_SIDE_SORTS = new Set([
   "name-desc",
 ]);
 
-// Whether a given filter state can be answered entirely by a server-side
-// query (single equality on category, single range on price, deterministic
-// orderBy). Everything else needs the full-catalog client-side path so that
-// search and client-derived filters/sorts stay exact across the whole catalog.
+// Determine whether server-side filtering can be used
 export function canUseServerQuery({
   search = "",
   offersOnly = false,
@@ -45,12 +32,7 @@ export function canUseServerQuery({
 
 export const NO_MATCH = Symbol("no-match");
 
-// Reduce the category + collection filters into a single category clause.
-// - category only      -> where("category", "==", category)
-// - collection only    -> where("category", "in", [...categories])
-// - both               -> the category must belong to the collection, so the
-//                         result is either the category clause or NO_MATCH
-//                         (exactly like the previous client-side AND filter)
+// Resolve category and collection filters
 export function resolveCatalogCategory({
   category = "",
   collection = "",
@@ -61,17 +43,25 @@ export function resolveCatalogCategory({
       return NO_MATCH;
     }
 
-    return { op: "==", field: "category", value: category };
+    return {
+      op: "==",
+      field: "category",
+      value: category,
+    };
   }
 
   if (collection) {
-    return { op: "in", field: "category", value: collectionCategories };
+    return {
+      op: "in",
+      field: "category",
+      value: collectionCategories,
+    };
   }
 
   return null;
 }
 
-// Equality + inequality clauses for a catalog query.
+// Build category and price query conditions
 export function buildCatalogQueryPlan({
   categoryPlan = null,
   priceMax = null,
@@ -87,16 +77,26 @@ export function buildCatalogQueryPlan({
     });
   }
 
+  // Price range filtering
   if (priceMax !== null && priceMax !== undefined) {
-    clauses.push({ type: "where", field: "price", op: "<=", value: priceMax });
+    const maxPrice = Number(priceMax);
+
+    if (!Number.isFinite(maxPrice) || maxPrice < 0) {
+      throw new Error("Invalid maximum price");
+    }
+
+    clauses.push({
+      type: "where",
+      field: "price",
+      op: "<=",
+      value: maxPrice,
+    });
   }
 
   return clauses;
 }
 
-// orderBy plan; the `__name__` tiebreaker keeps cursor pagination
-// deterministic and mirrors the previous stable client-side sort (ties kept
-// the REST document-id order).
+// Build deterministic sorting conditions
 export function buildCatalogOrderPlan(sort = "") {
   switch (sort) {
     case "price-low":
