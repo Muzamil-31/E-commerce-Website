@@ -51,7 +51,7 @@ export function useUpdateProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: updateProduct,
+    mutationFn: ({ id, product }) => updateProduct(id, product),
 
     onSuccess: async () => {
       await invalidateProductQueries(queryClient);

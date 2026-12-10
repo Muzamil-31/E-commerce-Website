@@ -1,7 +1,12 @@
 import { useState, useMemo } from "react";
-
-import { useCustomers, useCustomerStats } from "../hooks/useCustomers";
 import { useSearchParams } from "react-router-dom";
+
+import {
+  useCustomers,
+  useAllCustomers,
+  useCustomerStats,
+} from "../hooks/useCustomers";
+
 import { formatPrice } from "../../utils/formatPrice";
 
 import StatCard from "../components/common/StatCard";
@@ -14,16 +19,65 @@ function ManageCustomers() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
 
-  const { data: customersData, isPending, isError, refetch } = useCustomers();
-  const { data: stats = {} } = useCustomerStats();
+  const hasSearch = Boolean(search.trim());
 
-  const customers = customersData?.customers || [];
-  const total = customersData?.total || 0;
-  const currentPage = customersData ? parseInt(searchParams.get("page") || "1", 10) : 1;
+  // Paginated customers
+  const {
+    data: customersData,
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+  } = useCustomers(!hasSearch);
+
+  // Full customer list for searching
+  const {
+    data: allCustomersData,
+    isPending: allCustomersPending,
+    isError: allCustomersError,
+    isFetching: allCustomersFetching,
+    refetch: refetchAllCustomers,
+  } = useAllCustomers(hasSearch);
+
+  // Customer statistics
+  const {
+    data: stats = {},
+    refetch: refetchStats,
+    isFetching: isStatsFetching,
+  } = useCustomerStats();
+
+  // Active query states
+  const isResultsLoading = hasSearch ? allCustomersPending : isPending;
+
+  const isResultsError = hasSearch ? allCustomersError : isError;
+
+  const isResultsFetching = hasSearch ? allCustomersFetching : isFetching;
+
+  const isRefreshing = isResultsFetching || isStatsFetching;
+
+  // Customer data
+  const customers = useMemo(
+    () =>
+      (hasSearch ? allCustomersData?.customers : customersData?.customers) ||
+      [],
+    [allCustomersData?.customers, customersData?.customers, hasSearch],
+  );
+
+  const total = hasSearch
+    ? allCustomersData?.total || 0
+    : customersData?.total || 0;
+
+  // Validate page number
+  const requestedPage = Number(searchParams.get("page") || 1);
+
+  const currentPage =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
+
   const pageSize = 10;
-  const totalPages = Math.ceil(total / pageSize);
 
-  // Search customers (client-side since we don't have search index)
+  // Search across the full customer list
   const filteredCustomers = useMemo(() => {
     const text = search.trim().toLowerCase();
 
@@ -34,15 +88,56 @@ function ManageCustomers() {
     );
   }, [customers, search]);
 
-  if (isPending) {
-    return <Loader />;
-  }
+  // Pagination
+  const resultCount = hasSearch ? filteredCustomers.length : total;
 
-  if (isError) {
-    return (
-      <ErrorMessage message="Failed to load customers." onRetry={refetch} />
+  const totalPages = Math.ceil(resultCount / pageSize);
+
+  const displayedCustomers = hasSearch
+    ? filteredCustomers.slice(
+        (currentPage - 1) * pageSize,
+        currentPage * pageSize,
+      )
+    : filteredCustomers;
+
+  // Refresh active customer list and statistics
+  const handleRefresh = async () => {
+    await Promise.all([
+      hasSearch ? refetchAllCustomers() : refetch(),
+      refetchStats(),
+    ]);
+  };
+
+  // Search handler
+  const handleSearch = (e) => {
+    setSearch(e.target.value);
+
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+
+        params.set("page", "1");
+
+        return params;
+      },
+      { replace: true },
     );
-  }
+  };
+
+  // Pagination handler
+  const handlePageChange = (newPage) => {
+    if (newPage < 1 || newPage > totalPages) {
+      return;
+    }
+
+    setSearchParams((prev) => {
+      const params = new URLSearchParams(prev);
+
+      params.set("page", String(newPage));
+
+      return params;
+    });
+  };
 
   return (
     <section>
@@ -62,24 +157,28 @@ function ManageCustomers() {
       >
         <StatCard
           title="Total Customers"
-          value={stats.totalCustomers}
+          value={stats.totalCustomers ?? "—"}
           description="Registered customer profiles"
         />
 
         <StatCard
           title="Purchasing Customers"
-          value={stats.purchasingCustomers}
-          description="Customers who placed orders"
+          value={stats.purchasingCustomers ?? "—"}
+          description="Customers with paid orders"
         />
 
         <StatCard
           title="Customer Revenue"
-          value={formatPrice(stats.totalRevenue)}
+          value={
+            stats.totalRevenue === undefined
+              ? "—"
+              : formatPrice(stats.totalRevenue)
+          }
           description="Total paid customer orders"
         />
       </div>
 
-      {/* Search */}
+      {/* Search - Always mounted */}
       <div
         className="bg-white border border-gray-200
         rounded-xl p-4 mb-6 flex flex-col sm:flex-row gap-4"
@@ -88,71 +187,77 @@ function ManageCustomers() {
           type="search"
           placeholder="Search by name or email..."
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setSearchParams((prev) => {
-              const params = new URLSearchParams(prev);
-              params.set("page", "1");
-              return params;
-            });
-          }}
+          onChange={handleSearch}
           className="flex-1 border border-gray-300
           rounded-lg px-4 py-3 outline-none"
         />
 
         <button
-          onClick={() => refetch()}
+          onClick={handleRefresh}
+          disabled={isRefreshing}
           className="border border-gray-300 px-4 py-3
-          rounded-lg cursor-pointer"
+          rounded-lg cursor-pointer disabled:opacity-50
+          disabled:cursor-not-allowed"
         >
-          Refresh
+          {isRefreshing ? "Refreshing..." : "Refresh"}
         </button>
       </div>
 
-      <p className="text-sm text-gray-500 mb-4">
-        {filteredCustomers.length} customers found (of {total} total)
-      </p>
+      {/* Customer results */}
+      <div aria-busy={isResultsFetching}>
+        {isResultsLoading ? (
+          <div className="py-10">
+            <Loader />
+          </div>
+        ) : isResultsError ? (
+          <ErrorMessage
+            message="Failed to load customers."
+            onRetry={handleRefresh}
+          />
+        ) : (
+          <>
+            {/* Results count */}
+            <p className="text-sm text-gray-500 mb-4">
+              {hasSearch
+                ? `${filteredCustomers.length} customers found (of ${total} total)`
+                : `${total} customers found`}
+            </p>
 
-      {/* Customer Table */}
-      <CustomerTable customers={filteredCustomers} />
+            {/* Customer Table */}
+            <CustomerTable customers={displayedCustomers} />
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div
-          className="flex items-center
-          justify-between gap-4 mt-6"
-        >
-          <button
-            onClick={() => setSearchParams((prev) => {
-              const params = new URLSearchParams(prev);
-              params.set("page", String(currentPage - 1));
-              return params;
-            })}
-            disabled={currentPage === 1}
-            className="border border-gray-300 bg-white
-            px-4 py-2 rounded-lg disabled:opacity-50"
-          >
-            Previous
-          </button>
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div
+                className="flex items-center
+                justify-between gap-4 mt-6"
+              >
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage <= 1}
+                  className="border border-gray-300 bg-white
+                  px-4 py-2 rounded-lg disabled:opacity-50"
+                >
+                  Previous
+                </button>
 
-          <p className="text-sm text-gray-600">
-            Page {currentPage} of {totalPages}
-          </p>
+                <p className="text-sm text-gray-600">
+                  Page {currentPage} of {totalPages}
+                </p>
 
-          <button
-            onClick={() => setSearchParams((prev) => {
-              const params = new URLSearchParams(prev);
-              params.set("page", String(currentPage + 1));
-              return params;
-            })}
-            disabled={currentPage === totalPages}
-            className="border border-gray-300 bg-white
-            px-4 py-2 rounded-lg disabled:opacity-50"
-          >
-            Next
-          </button>
-        </div>
-      )}
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage >= totalPages}
+                  className="border border-gray-300 bg-white
+                  px-4 py-2 rounded-lg disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }

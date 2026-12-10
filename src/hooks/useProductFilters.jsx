@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 // This hook owns the URL search parameters (search, category, sort, offers,
 // collection, topRated), the local UI-only filters (rating, selected price)
 // and their setters. The filtering/sorting math moved to the pure helpers in
-// `src/utils/productFilters.js`; the catalog data flow is orchestrated by
+// `src/utils/productFilters.jsx`; the catalog data flow is orchestrated by
 // `src/hooks/useCatalog.jsx`, which decides between database-level queries
 // and the full-catalog client-side path.
 export function useProductFilters({ priceLimit = 0 } = {}) {

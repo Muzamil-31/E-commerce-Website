@@ -21,8 +21,8 @@ import { getTimestamp } from "../utils/getTimestamp";
 import {
   buildCatalogOrderPlan,
   buildCatalogQueryPlan,
-} from "../utils/catalogQuery.js";
-import { chunkArray } from "../utils/chunkArray.js";
+} from "../utils/catalogQuery.jsx";
+import { chunkArray } from "../utils/chunkArray.jsx";
 
 const MAX_IN_CLAUSE = 30;
 

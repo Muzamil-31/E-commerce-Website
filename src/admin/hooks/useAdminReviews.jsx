@@ -5,6 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 
 import {
   getAllReviews,
+  adminEditReview,
   updateReviewStatus,
   adminDeleteReview,
 } from "../../services/reviewService";
@@ -38,6 +39,26 @@ export function useUpdateReviewStatus() {
 
     onError: (error) => {
       toast.error(error.message || "Failed to update review status");
+    },
+  });
+}
+
+export function useAdminEditReview() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: adminEditReview,
+
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["reviews"],
+      });
+
+      toast.success("Review updated successfully!");
+    },
+
+    onError: (error) => {
+      toast.error(error.message || "Failed to edit review");
     },
   });
 }

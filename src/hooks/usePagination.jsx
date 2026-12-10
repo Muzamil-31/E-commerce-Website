@@ -12,12 +12,20 @@ export function usePagination(items = [], pageSize = 12) {
   const setPage = useCallback(
     (nextPage) => {
       setCurrentPage((previousPage) => {
+        const boundedPreviousPage = Math.min(
+          Math.max(previousPage, 1),
+          lastPage,
+        );
         const requestedPage =
-          typeof nextPage === "function" ? nextPage(previousPage) : nextPage;
+          typeof nextPage === "function"
+            ? nextPage(boundedPreviousPage)
+            : nextPage;
         const numericPage = Number(requestedPage);
 
         if (!Number.isFinite(numericPage)) {
-          return previousPage;
+          return typeof nextPage === "function"
+            ? boundedPreviousPage
+            : previousPage;
         }
 
         return Math.min(Math.max(Math.trunc(numericPage), 1), lastPage);

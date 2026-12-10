@@ -21,9 +21,6 @@ function ProductCard({
     ? product.price / (1 - discount / 100)
     : product.price;
   const originalRating = Number(product.originalRating ?? product.rating) || 0;
-  const customerReviewCount =
-    product.customerReviewCount ?? product.reviewCount ?? 0;
-  const sampleReviewCount = product.sampleReviewCount ?? 0;
 
   function handleWishlist() {
     toggleWishlist();
@@ -92,15 +89,8 @@ function ProductCard({
                 </span>
 
                 <span className="text-gray-500">
-                  {sampleReviewCount > 0
-                    ? `(${customerReviewCount} customer, ${sampleReviewCount} sample)`
-                    : `(${customerReviewCount} customer reviews)`}
+                  ({product.reviewCount} reviews)
                 </span>
-                {sampleReviewCount === 0 && originalRating > 0 && (
-                  <span className="text-xs text-gray-500">
-                    Product rating: {originalRating.toFixed(1)}
-                  </span>
-                )}
               </>
             ) : originalRating > 0 ? (
               <>

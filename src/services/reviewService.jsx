@@ -15,7 +15,7 @@ import {
 import { db, auth } from "../config/firebase";
 import { REVIEW_STATUS } from "../utils/reviewStatus";
 import { reviewValidation } from "../validation/reviewValidation";
-import { chunkArray } from "../utils/chunkArray.js";
+import { chunkArray } from "../utils/chunkArray.jsx";
 
 const reviewsCollection = collection(db, "reviews");
 
@@ -238,6 +238,48 @@ export async function updateReviewStatus({ id, status }) {
   await updateDoc(doc(db, "reviews", id), {
     status,
     updatedAt: serverTimestamp(),
+  });
+}
+
+// ADMIN: Edit customer review
+export async function adminEditReview({ id, rating, comment }) {
+  const user = getCurrentUser();
+
+  const adminRef = doc(db, "users", user.uid);
+  const adminSnapshot = await getDocFromServer(adminRef);
+
+  if (!adminSnapshot.exists() || adminSnapshot.data().role !== "admin") {
+    throw new Error("Unauthorized admin action");
+  }
+
+  const values = await reviewValidation.validate({
+    rating,
+    comment,
+  });
+
+  const reviewRef = doc(db, "reviews", id);
+
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(reviewRef);
+
+    if (!snapshot.exists()) {
+      throw new Error("Review not found");
+    }
+
+    const review = snapshot.data();
+
+    if (!review.userId || !review.orderId) {
+      throw new Error("Only customer reviews can be edited");
+    }
+
+    transaction.update(reviewRef, {
+      rating: values.rating,
+      comment: values.comment,
+      editedByAdmin: true,
+      editedBy: user.uid,
+      editedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
   });
 }
 

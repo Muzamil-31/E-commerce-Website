@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 
 function SearchBar({ search, setSearch }) {
   const [input, setInput] = useState({ search, value: search });
-  const value = input.search === search ? input.value : search;
+  if (input.search !== search) {
+    setInput({ search, value: search });
+  }
+  const value = input.value;
 
   useEffect(() => {
     if (value === search) return;

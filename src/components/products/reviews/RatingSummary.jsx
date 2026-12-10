@@ -9,8 +9,6 @@ function RatingSummary({
   const {
     averageRating,
     totalReviews,
-    customerReviewCount,
-    sampleReviewCount,
     distribution,
   } =
     calculateRating(reviews, sampleReviews);
@@ -29,18 +27,11 @@ function RatingSummary({
 
         <p className="text-gray-500 mt-2">
           {totalReviews > 0
-            ? sampleReviewCount > 0
-              ? `Based on ${customerReviewCount} customer and ${sampleReviewCount} sample reviews`
-              : `Based on ${customerReviewCount} customer reviews`
+            ? `Based on ${totalReviews} reviews`
             : ratingToDisplay > 0
               ? "Original product rating; individual review count unavailable"
               : "No customer reviews yet"}
         </p>
-        {sampleReviewCount === 0 && Number(originalRating) > 0 && (
-          <p className="text-sm text-gray-500 mt-1">
-            Original product rating: {Number(originalRating).toFixed(1)}/5
-          </p>
-        )}
       </div>
 
       {/* Rating distribution */}

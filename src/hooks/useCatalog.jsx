@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSelector } from "react-redux";
 
 import {
   getProductPage,
@@ -8,45 +9,30 @@ import {
   getProducts,
   getProductsByIds,
 } from "../services/productService";
-import { filterAndSortProducts } from "../utils/productFilters.js";
+
+import { filterAndSortProducts } from "../utils/productFilters.jsx";
 import { COLLECTIONS } from "../config/collections";
 import { useRatedProducts } from "./useRatedProducts";
+import { selectCart } from "../redux/slices/cartSlice";
+import { selectWishlist } from "../redux/slices/wishlistSlice";
 
 const DEFAULT_PAGE_SIZE = 12;
 
 function useProductIdsFromCartAndWishlist() {
-  const queryClient = useQueryClient();
+  const cartItems = useSelector(selectCart);
+  const wishlistItems = useSelector(selectWishlist);
 
-  // Derive IDs from cached cart/wishlist queries if available
-  const cartIds = useMemo(() => {
-    try {
-      const cartData = queryClient.getQueryData(["cart"]);
-      if (cartData?.items) {
-        return cartData.items.map((item) => String(item.id));
-      }
-    } catch {
-      // query not in cache
-    }
-    return [];
-  }, [queryClient]);
-
-  const wishlistIds = useMemo(() => {
-    try {
-      const wishlistData = queryClient.getQueryData(["wishlist"]);
-      if (wishlistData?.items) {
-        return wishlistData.items.map((item) => String(item.id));
-      }
-    } catch {
-      // query not in cache
-    }
-    return [];
-  }, [queryClient]);
-
-  return [...new Set([...cartIds, ...wishlistIds])];
+  return useMemo(
+    () => [
+      ...new Set(
+        [...cartItems, ...wishlistItems].map((item) => String(item.id)),
+      ),
+    ],
+    [cartItems, wishlistItems],
+  );
 }
 
-// Main catalog hook supporting both database-level pagination (server mode)
-// and full-catalog client-side filtering (client mode).
+// Main catalog hook supporting server and client pagination
 export function useCatalog({ priceMax = null, rating = 0 } = {}) {
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -59,23 +45,27 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
   const topRatedOnly = searchParams.get("topRated") === "true";
 
   const requestedPage = Number(searchParams.get("page") || 1);
+
   const page =
     Number.isSafeInteger(requestedPage) && requestedPage > 0
       ? requestedPage
       : 1;
+
   const pageSize = DEFAULT_PAGE_SIZE;
 
-  const collectionCategories = COLLECTIONS[collection]?.categories || [];
+  const collectionCategories = useMemo(
+    () => COLLECTIONS[collection]?.categories || [],
+    [collection],
+  );
 
-  // Check if we can use server-side pagination
-  // Only search, offersOnly, topRatedOnly, rating filter, and client-side sorts
-  // force client mode. priceMax and category CAN be pushed to server.
+  // Check whether server-side pagination can be used
   const canUseServerQuery = useMemo(() => {
     return (
       !search.trim() &&
       !offersOnly &&
       !topRatedOnly &&
       rating === 0 &&
+      sort !== "newest" &&
       sort !== "rating" &&
       sort !== "name-asc" &&
       sort !== "name-desc"
@@ -86,20 +76,33 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
   const categoryPlan = useMemo(() => {
     if (category) {
       if (collection && !collectionCategories.includes(category)) {
-        return null; // NO_MATCH equivalent
+        return null;
       }
-      return { op: "==", field: "category", value: category };
+
+      return {
+        op: "==",
+        field: "category",
+        value: category,
+      };
     }
+
     if (collection) {
-      return { op: "in", field: "category", value: collectionCategories };
+      return {
+        op: "in",
+        field: "category",
+        value: collectionCategories,
+      };
     }
+
     return null;
   }, [category, collection, collectionCategories]);
+
   const hasNoMatch =
     (Boolean(category && collection) &&
       !collectionCategories.includes(category)) ||
     (Boolean(collection) && collectionCategories.length === 0);
 
+  // Catalog filters
   const filters = useMemo(
     () => ({
       search,
@@ -111,12 +114,21 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
       topRatedOnly,
       sort,
     }),
-    [search, category, priceMax, rating, offersOnly, collection, topRatedOnly, sort],
+    [
+      search,
+      category,
+      priceMax,
+      rating,
+      offersOnly,
+      collection,
+      topRatedOnly,
+      sort,
+    ],
   );
 
-  const needsCombinedRatings =
-    rating > 0 || topRatedOnly || sort === "rating";
+  const needsCombinedRatings = rating > 0 || topRatedOnly || sort === "rating";
 
+  // Full catalog query
   const fullCatalogQuery = useQuery({
     queryKey: ["products", "full-catalog"],
     queryFn: getProducts,
@@ -124,32 +136,44 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
+
+  // Products with combined ratings
   const ratedCatalogQuery = useRatedProducts({
     enabled: !canUseServerQuery && needsCombinedRatings,
   });
-  const clientCatalog = needsCombinedRatings
-    ? ratedCatalogQuery.data
-    : fullCatalogQuery.data || [];
 
+  const clientCatalog = useMemo(
+    () =>
+      needsCombinedRatings
+        ? ratedCatalogQuery.data || []
+        : fullCatalogQuery.data || [],
+    [needsCombinedRatings, ratedCatalogQuery.data, fullCatalogQuery.data],
+  );
+
+  // Client-side filtering and sorting
   const clientMatchingProducts = useMemo(
     () =>
       canUseServerQuery
         ? []
-        : filterAndSortProducts(
-            clientCatalog,
-            filters,
-            COLLECTIONS,
-          ),
+        : filterAndSortProducts(clientCatalog, filters, COLLECTIONS),
     [canUseServerQuery, clientCatalog, filters],
   );
 
   // ================================================================
-  // SERVER MODE: cursor-based pagination + aggregation
+  // SERVER MODE: Cursor-based pagination + aggregation
   // ================================================================
+
   const totalQuery = useQuery({
     queryKey: ["catalog", "total", categoryPlan, priceMax],
-    queryFn: () => getProductTotal({ categoryPlan, priceMax }),
+
+    queryFn: () =>
+      getProductTotal({
+        categoryPlan,
+        priceMax,
+      }),
+
     enabled: canUseServerQuery && !hasNoMatch,
+
     staleTime: 60 * 1000,
   });
 
@@ -158,13 +182,13 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     : canUseServerQuery
       ? totalQuery.data
       : clientMatchingProducts.length;
-  const totalPages =
-    total === undefined
-      ? 1
-      : Math.max(1, Math.ceil(total / pageSize));
-  const currentPage =
-    total === undefined ? page : Math.min(page, totalPages);
 
+  const totalPages =
+    total === undefined ? 1 : Math.max(1, Math.ceil(total / pageSize));
+
+  const currentPage = total === undefined ? page : Math.min(page, totalPages);
+
+  // Generate page query key
   const pageQueryKey = useCallback(
     (targetPage) => [
       "catalog",
@@ -178,6 +202,7 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     [categoryPlan, priceMax, sort, pageSize],
   );
 
+  // Resolve page cursor and fetch products
   const fetchCatalogPage = useCallback(
     async function loadPage(targetPage) {
       if (targetPage <= 1) {
@@ -191,13 +216,19 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
 
       const previousPage = await queryClient.fetchQuery({
         queryKey: pageQueryKey(targetPage - 1),
+
         queryFn: () => loadPage(targetPage - 1),
+
         staleTime: 30 * 1000,
+
         retry: 1,
       });
 
       if (!previousPage.lastDoc) {
-        return { products: [], lastDoc: null };
+        return {
+          products: [],
+          lastDoc: null,
+        };
       }
 
       return getProductPage({
@@ -211,37 +242,53 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     [categoryPlan, pageQueryKey, pageSize, priceMax, queryClient, sort],
   );
 
+  // Fetch current server page
   const serverProductsQuery = useQuery({
     queryKey: pageQueryKey(currentPage),
+
     queryFn: () => fetchCatalogPage(currentPage),
+
     enabled:
       canUseServerQuery &&
       !hasNoMatch &&
       (totalQuery.data !== undefined || currentPage === 1),
+
     staleTime: 30 * 1000,
+
     gcTime: 5 * 60 * 1000,
   });
 
-  // Cart/wishlist sync products (only when needed)
+  // ================================================================
+  // CART AND WISHLIST SYNCHRONIZATION
+  // ================================================================
+
   const syncIds = useProductIdsFromCartAndWishlist();
+
   const syncProductsQuery = useQuery({
     queryKey: ["products", "by-ids", syncIds],
+
     queryFn: () => getProductsByIds(syncIds),
+
     enabled: syncIds.length > 0,
+
     staleTime: 60 * 1000,
   });
 
   // ================================================================
   // COMPOSITE RESULTS
   // ================================================================
+
   const isServerMode = canUseServerQuery;
+
   const isPending = hasNoMatch
     ? false
     : isServerMode
-      ? serverProductsQuery.isPending || totalQuery.isPending
+      ? totalQuery.isPending ||
+        (!totalQuery.isError && serverProductsQuery.isPending)
       : needsCombinedRatings
         ? ratedCatalogQuery.isPending
         : fullCatalogQuery.isPending;
+
   const isError = hasNoMatch
     ? false
     : isServerMode
@@ -250,6 +297,7 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
         ? ratedCatalogQuery.isError
         : fullCatalogQuery.isError;
 
+  // Get visible products
   const products = useMemo(() => {
     if (hasNoMatch) {
       return [];
@@ -258,6 +306,7 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     if (isServerMode) {
       return serverProductsQuery.data?.products || [];
     }
+
     const startIndex = (currentPage - 1) * pageSize;
 
     return clientMatchingProducts.slice(startIndex, startIndex + pageSize);
@@ -271,8 +320,10 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
   ]);
 
   const lastDoc = isServerMode ? serverProductsQuery.data?.lastDoc : null;
+
   const hasNextPage = currentPage < totalPages;
 
+  // Fetch next page
   const fetchNextPage = async () => {
     if (!isServerMode || !hasNextPage) {
       return null;
@@ -280,11 +331,18 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
 
     return queryClient.fetchQuery({
       queryKey: pageQueryKey(currentPage + 1),
+
       queryFn: () => fetchCatalogPage(currentPage + 1),
+
       staleTime: 30 * 1000,
+
       retry: 1,
     });
   };
+
+  // ================================================================
+  // RETURN VALUES
+  // ================================================================
 
   return {
     // Data
@@ -301,7 +359,7 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     hasNextPage,
     lastDoc,
 
-    // Filters (read from URL)
+    // Filters
     search,
     category,
     sort,
@@ -309,15 +367,26 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
     collection,
     topRatedOnly,
 
-    // Actions
+    // Retry failed queries on every page
     refetch: isServerMode
-      ? () => serverProductsQuery.refetch()
+      ? async () => {
+          const refetches = [serverProductsQuery.refetch()];
+
+          if (totalQuery.isError) {
+            refetches.push(totalQuery.refetch());
+          }
+
+          const [pageResult] = await Promise.all(refetches);
+
+          return pageResult;
+        }
       : needsCombinedRatings
         ? ratedCatalogQuery.refetch
         : () => fullCatalogQuery.refetch(),
+
     fetchNextPage,
 
-    // Sync products for cart/wishlist
+    // Cart and wishlist synchronization
     syncProducts: syncProductsQuery.data || [],
     isSyncPending: syncProductsQuery.isPending,
   };

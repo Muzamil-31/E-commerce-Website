@@ -1,14 +1,27 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import {
+async function loadUtilityModule(fileName) {
+  const source = await readFile(new URL(fileName, import.meta.url), "utf8");
+  const sourceUrl = `data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`;
+
+  return import(sourceUrl);
+}
+
+const [catalogQuery, productFilters] = await Promise.all([
+  loadUtilityModule("./catalogQuery.jsx"),
+  loadUtilityModule("./productFilters.jsx"),
+]);
+
+const {
   buildCatalogOrderPlan,
   buildCatalogQueryPlan,
   canUseServerQuery,
   NO_MATCH,
   resolveCatalogCategory,
-} from "./catalogQuery.js";
-import { filterAndSortProducts } from "./productFilters.js";
+} = catalogQuery;
+const { filterAndSortProducts, sortProducts } = productFilters;
 
 test("catalog query mode keeps substring and derived filters on the full catalog", () => {
   assert.equal(canUseServerQuery(), true);
@@ -77,5 +90,26 @@ test("full-catalog search matches title, category, and brand", () => {
   assert.deepEqual(
     filterAndSortProducts(products, { search: "boot" }).map((item) => item.id),
     ["1", "2"],
+  );
+});
+
+test("full-catalog sorting uses creation timestamps and numeric prices", () => {
+  const products = [
+    { id: "older", createdAt: { seconds: 10 }, price: 40 },
+    { id: "newer", createdAt: { seconds: 20 }, price: 15 },
+    { id: "legacy", price: 5 },
+  ];
+
+  assert.deepEqual(
+    sortProducts(products, "newest").map((product) => product.id),
+    ["newer", "older", "legacy"],
+  );
+  assert.deepEqual(
+    sortProducts(products, "price-high").map((product) => product.id),
+    ["older", "newer", "legacy"],
+  );
+  assert.deepEqual(
+    sortProducts(products, "price-low").map((product) => product.id),
+    ["legacy", "newer", "older"],
   );
 });

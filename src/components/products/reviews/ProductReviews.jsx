@@ -44,8 +44,6 @@ function ProductReviews({ productId, reviews = [], originalRating = 0 }) {
     isPending: eligibilityLoading,
     isError: eligibilityError,
   } = useReviewEligibility(productId);
- 
-
 
   const addReviewMutation = useAddReview();
   const updateReviewMutation = useUpdateReview();
@@ -56,6 +54,22 @@ function ProductReviews({ productId, reviews = [], originalRating = 0 }) {
   const safeApprovedReviews = Array.isArray(approvedReviews)
     ? approvedReviews
     : [];
+  const customerReviews = safeApprovedReviews
+    .map((review) => ({
+      ...review,
+      isImportedReview: false,
+    }))
+    .sort((a, b) => {
+      const getDate = (review) =>
+        review.createdAt?.toMillis?.() ||
+        (review.date ? new Date(review.date).getTime() : 0);
+
+      return getDate(b) - getDate(a);
+    });
+  const importedReviewItems = importedReviews.map((review) => ({
+    ...review,
+    isImportedReview: true,
+  }));
   const ratingSummary = calculateRating(safeApprovedReviews, importedReviews);
 
   const handleAddReview = async (values) => {
@@ -87,18 +101,12 @@ function ProductReviews({ productId, reviews = [], originalRating = 0 }) {
 
   return (
     <section className="mt-16 border-t border-gray-200 pt-10">
-      <h2 className="text-3xl font-bold mb-2">Customer Reviews</h2>
+      <h2 className="text-3xl font-bold mb-2">Reviews</h2>
 
       <p className="text-gray-500 mb-8">
-        {reviewsLoading
-          ? "Loading customer reviews..."
-          : reviewsError
-            ? "Customer review count unavailable"
-            : `${ratingSummary.customerReviewCount} customer reviews`}
-        {!reviewsLoading &&
-          !reviewsError &&
-          ratingSummary.sampleReviewCount > 0 &&
-          ` · ${ratingSummary.sampleReviewCount} sample reviews`}
+        {reviewsLoading || reviewsError
+          ? `${customerReviews.length + importedReviewItems.length} available reviews`
+          : `${ratingSummary.totalReviews} reviews`}
       </p>
 
       {/* Customer review actions */}
@@ -189,10 +197,25 @@ function ProductReviews({ productId, reviews = [], originalRating = 0 }) {
         </div>
       )}
 
-      {/* Approved customer reviews */}
-      {reviewsLoading ? (
-        <p className="text-gray-500">Loading reviews...</p>
-      ) : reviewsError ? (
+      {/* Approved customer and imported reviews */}
+      {/* Rating summary */}
+      {((!reviewsLoading && !reviewsError) ||
+        customerReviews.length > 0 ||
+        importedReviewItems.length > 0) && (
+        <RatingSummary
+          reviews={safeApprovedReviews}
+          sampleReviews={importedReviews}
+          originalRating={originalRating}
+        />
+      )}
+
+      {/* Customer review loading */}
+      {reviewsLoading && (
+        <p className="text-gray-500 mb-6">Loading customer reviews...</p>
+      )}
+
+      {/* Customer review error */}
+      {reviewsError && (
         <div className="mb-6">
           <p className="text-red-500">Failed to load customer reviews.</p>
 
@@ -200,30 +223,29 @@ function ProductReviews({ productId, reviews = [], originalRating = 0 }) {
             Try again
           </button>
         </div>
-      ) : (
-        <>
-          <RatingSummary
-            reviews={safeApprovedReviews}
-            sampleReviews={importedReviews}
-            originalRating={originalRating}
-          />
-
-          <ReviewList reviews={safeApprovedReviews} />
-        </>
       )}
 
-      {/* Existing imported reviews */}
-      {importedReviews.length > 0 && (
-        <div className="mt-10">
-          <h3 className="text-xl font-semibold mb-2">Sample Reviews</h3>
-
-          <p className="text-sm text-gray-500 mb-5">
-            Demonstration reviews imported with the product catalogue.
-          </p>
-
-          <ReviewList reviews={importedReviews} isSample />
+      {/* Imported reviews remain available independently of customer reviews. */}
+      {importedReviewItems.length > 0 && (
+        <div className="mb-8">
+          <h3 className="text-xl font-semibold mb-4">Imported reviews</h3>
+          <ReviewList reviews={importedReviewItems} />
         </div>
       )}
+
+      {!reviewsLoading && !reviewsError && customerReviews.length > 0 && (
+        <div className="mb-8">
+          <h3 className="text-xl font-semibold mb-4">Customer reviews</h3>
+          <ReviewList reviews={customerReviews} />
+        </div>
+      )}
+
+      {!reviewsLoading &&
+      !reviewsError &&
+      customerReviews.length === 0 &&
+      importedReviewItems.length === 0 ? (
+        <p className="text-gray-500">No reviews yet.</p>
+      ) : null}
     </section>
   );
 }

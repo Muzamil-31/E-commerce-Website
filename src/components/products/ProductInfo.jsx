@@ -10,10 +10,12 @@ import { calculateRating } from "../../utils/calculateRating";
 import RatingStars from "./reviews/RatingStars";
 import { FiShoppingCart, FiHeart } from "react-icons/fi";
 import { FaHeart } from "react-icons/fa";
+
 function ProductInfo({ product }) {
   const [quantity, setQuantity] = useState(1);
 
   const { addToCart, cart } = useCart();
+
   const { toggleWishlist, isInWishlist: saved } = useWishlistProduct(product);
 
   // Discount Calculation
@@ -25,15 +27,19 @@ function ProductInfo({ product }) {
     ? product.price / (1 - discount / 100)
     : product.price;
 
+  // Customer Reviews
   const {
     data: approvedReviews,
     isPending: ratingLoading,
     isError: ratingError,
   } = useProductReviews(product.id);
+
+  // Combined Rating
   const ratingSummary = useMemo(
     () => calculateRating(approvedReviews, product.reviews),
     [approvedReviews, product.reviews],
   );
+
   const originalRating = Number(product.rating) || 0;
 
   // Add to Cart
@@ -72,28 +78,40 @@ function ProductInfo({ product }) {
 
       {/* Product Rating */}
       <div className="flex flex-wrap items-center gap-2 min-h-7 mt-4">
-        {!ratingLoading && !ratingError && ratingSummary.totalReviews > 0 && (
+        {/* Display available ratings independently */}
+        {ratingSummary.totalReviews > 0 && (
           <>
             <RatingStars rating={ratingSummary.averageRating} />
 
             <span className="text-sm text-gray-500">
-              {ratingSummary.sampleReviewCount > 0
-                ? `${ratingSummary.customerReviewCount} customer, ${ratingSummary.sampleReviewCount} sample`
-                : `${ratingSummary.customerReviewCount} customer reviews`}
+              {ratingSummary.totalReviews}
+              {ratingLoading || ratingError ? " available reviews" : " reviews"}
             </span>
           </>
         )}
-        {ratingLoading && (
-          <span className="text-sm text-gray-500">Loading customer reviews...</span>
-        )}
-        {ratingError && (
-          <span className="text-sm text-gray-500">Customer reviews unavailable</span>
-        )}
-        {ratingSummary.sampleReviewCount === 0 && originalRating > 0 && (
+
+        {/* Stored Rating Fallback */}
+        {ratingSummary.totalReviews === 0 && originalRating > 0 && (
           <span className="text-sm text-gray-500">
             Product rating: {originalRating.toFixed(1)}/5
           </span>
         )}
+
+        {/* Customer Review Loading */}
+        {ratingLoading && (
+          <span className="text-sm text-gray-500">
+            Loading customer reviews...
+          </span>
+        )}
+
+        {/* Customer Review Error */}
+        {ratingError && (
+          <span className="text-sm text-gray-500">
+            Customer reviews unavailable
+          </span>
+        )}
+
+        {/* No Ratings */}
         {!ratingLoading &&
           !ratingError &&
           ratingSummary.totalReviews === 0 &&

@@ -1,18 +1,27 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 
 import { useCustomerById } from "../hooks/useCustomers";
 import { formatPrice } from "../../utils/formatPrice";
 import OrderStatusBadge from "../../components/orders/OrderStatusBadge";
 import StatCard from "../components/common/StatCard";
-// import { NEXT_ORDER_STATUS } from "../../utils/orderStatus";
-
 import Loader from "../../components/common/Loader";
 import ErrorMessage from "../../components/common/ErrorMessage";
 
 function CustomerDetails() {
   const { id } = useParams();
+  const [, setSearchParams] = useSearchParams();
 
   const { data: customer, isPending, isError, refetch } = useCustomerById(id);
+
+  const handlePageChange = (page) => {
+    setSearchParams((previous) => {
+      const params = new URLSearchParams(previous);
+
+      params.set("page", String(page));
+
+      return params;
+    });
+  };
 
   if (isPending) {
     return <Loader />;
@@ -26,10 +35,6 @@ function CustomerDetails() {
       />
     );
   }
-
-  const deliveredOrders = customer.orders.filter(
-    (order) => order.status === "Delivered",
-  ).length;
 
   return (
     <section className="space-y-6">
@@ -113,7 +118,7 @@ function CustomerDetails() {
 
         <StatCard
           title="Delivered Orders"
-          value={deliveredOrders}
+          value={customer.deliveredOrders}
           description="Completed orders"
         />
 
@@ -133,7 +138,9 @@ function CustomerDetails() {
 
         {customer.orders.length === 0 ? (
           <p className="text-center text-gray-500 py-10">
-            This customer has not placed any orders.
+            {customer.totalOrders === 0
+              ? "This customer has not placed any orders."
+              : "No orders found on this page."}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -182,6 +189,32 @@ function CustomerDetails() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {customer.totalPages > 1 && (
+          <div className="flex items-center justify-between mt-6">
+            <button
+              disabled={customer.currentPage <= 1}
+              onClick={() => handlePageChange(customer.currentPage - 1)}
+              className="border border-gray-300 bg-white
+              px-4 py-2 rounded-lg disabled:opacity-50"
+            >
+              Previous
+            </button>
+
+            <span className="text-sm text-gray-600">
+              Page {customer.currentPage} of {customer.totalPages}
+            </span>
+
+            <button
+              disabled={customer.currentPage >= customer.totalPages}
+              onClick={() => handlePageChange(customer.currentPage + 1)}
+              className="border border-gray-300 bg-white
+              px-4 py-2 rounded-lg disabled:opacity-50"
+            >
+              Next
+            </button>
           </div>
         )}
       </div>

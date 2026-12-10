@@ -53,7 +53,7 @@ The project demonstrates a full shopping workflow: customers can browse products
 | Firestore Security Rules | Not included in this repository; must be configured and tested in Firebase |
 | Automated tests | Focused catalog-query and filtering tests use Node's built-in test runner; there is no project-wide end-to-end suite |
 | Hosting/deployment configuration | No Firebase Hosting, Vercel, or Netlify configuration is present |
-| Product migration utility | Source utility exists but is not connected to a page or action; it imports Axios, which is not declared in `package.json` |
+| Product migration utility | Source utility exists but is not connected to a page or action; Axios is declared in `package.json` and `package-lock.json` |
 | Currency consistency | UPI is configured for INR and the shared price formatter displays INR, but the admin product form labels its price input with `$`; confirm product data uses the intended currency |
 
 ## 2. Technology Stack
@@ -73,7 +73,7 @@ The project demonstrates a full shopping workflow: customers can browse products
 | React Icons | Interface icons |
 | `qrcode.react` | Rendering a QR code from a generated UPI payment URI |
 | Motion | Installed animation-library dependency; no imports from the application source were found |
-| Axios | Imported by the dormant product migration utility, but **not listed as a direct dependency** in `package.json` or the lockfile. The utility may not work after a clean install until this inconsistency is addressed. |
+| Axios | Declared as a direct dependency in `package.json` and `package-lock.json`; imported by the dormant product migration utility |
 | ESLint | Linting, with JavaScript, React Hooks, and React Refresh configurations |
 | Native browser APIs | `localStorage` for cart/wishlist persistence and Web Crypto for newsletter document IDs |
 
@@ -451,7 +451,7 @@ All page components are loaded with `React.lazy` under a `Suspense` fallback. Ac
 
 ### Configuration
 
-`src/config/firebase.jsx` initializes the Firebase app, Authentication, and Firestore using Vite environment variables. `src/config/firestoreApi.jsx` builds the Firestore REST base URL using the configured project ID. The configuration does not initialize Firebase Storage or Analytics.
+`src/config/firebase.jsx` initializes the Firebase app, Authentication, and Firestore using Vite environment variables. The unused `src/config/firestoreApi.jsx` helper builds a Firestore REST base URL, but the application currently uses the Firestore SDK directly. The configuration does not initialize Firebase Storage or Analytics.
 
 ### Authentication and roles
 
@@ -468,13 +468,18 @@ No Firestore Security Rules or index configuration file is present in the reposi
 
 ### Composite indexes
 
-Add the following composite indexes if they are not already present. The catalog query uses explicit document-ID ordering for deterministic cursors; homepage highlight queries rely on automatic single-field indexes and do not require additional composites.
+Add the following composite indexes if they are not already present. The catalog query uses explicit document-ID ordering for deterministic cursors; filtered sum aggregations also need indexes containing both the filter and summed fields. Homepage highlight queries rely on automatic single-field indexes and do not require additional composites.
 
 | Collection | Fields (in order) | Query |
 |---|---|---|
 | `products` | `price` DESC, `__name__` ASC | Unfiltered price-high catalog pages |
 | `products` | `category` ASC, `price` ASC, `__name__` ASC | Category/collection catalog sorted by price low-to-high, including a maximum-price filter |
 | `products` | `category` ASC, `price` DESC, `__name__` ASC | Category/collection catalog sorted by price high-to-low, including a maximum-price filter |
+| `users` | `role` ASC, `createdAt` DESC | Paginated customer management list |
+| `orders` | `userId` ASC, `createdAt` DESC | Paginated order history for a customer |
+| `orders` | `paymentStatus` ASC, `paymentMethod` ASC, `total` ASC, `__name__` ASC | Dashboard revenue from paid non-UPI orders |
+| `orders` | `paymentStatus` ASC, `total` ASC, `__name__` ASC | Customer-stat paid-order revenue sum |
+| `orders` | `userId` ASC, `paymentStatus` ASC, `total` ASC, `__name__` ASC | Paid revenue sum for one customer |
 | `reviews` | `productId` ASC, `status` ASC | Approved reviews for the currently displayed products |
 
 Firestore may supply a create-index link when a query is first run. Confirm the generated index field order and directions match the deployed query before relying on it.
@@ -563,7 +568,7 @@ npm install
 2. Replace placeholders with values from the Firebase web app configuration and your intended UPI recipient configuration. Do not commit `.env.local`.
 3. In Firebase Authentication, enable Email/Password and Google sign-in and configure authorized domains.
 4. Create a Cloud Firestore database and deploy restrictive Security Rules appropriate for the app. No rules are supplied here.
-5. Add the expected product and category documents, or use a trusted import process. The repository's migration helper is not connected to the UI and currently imports undeclared Axios.
+5. Add the expected product and category documents, or use a trusted import process. The repository's migration helper is not connected to the UI and imports Axios, which is declared in the project dependencies.
 6. Assign administrator roles only through a trusted process. New user profiles default to `customer`.
 
 ### Run locally
@@ -718,7 +723,7 @@ Do not upload `.env.local` or other local environment files. No Firebase Hosting
 - Complete COD collection/paid status handling and clarify or implement Bank Account Transfer.
 - Add refund and payment reconciliation workflows if required.
 - Add automated unit, integration, and end-to-end tests, especially for checkout, authorization, and payment transitions.
-- Resolve the undeclared Axios import or replace the migration utility dependency; expose a controlled migration workflow only if needed.
+- Connect the product migration utility to a controlled workflow if needed; Axios is already declared as a direct dependency.
 - Add a real hosting configuration and deployment workflow.
 - Add product image upload/storage handling if product URLs are not sufficient.
 - Consider a dedicated full-text search service if the catalog outgrows the exact client-side substring-search fallback.

@@ -4,6 +4,7 @@ import {
   getExclusiveOfferProducts,
   getNewArrivalProducts,
 } from "../services/productService";
+
 import { useProductsWithRatings } from "./useProductsWithRatings";
 
 function useFeaturedProducts(key, queryFn) {
@@ -15,17 +16,39 @@ function useFeaturedProducts(key, queryFn) {
     retry: 1,
   });
 
-  const ratedProductsQuery = useProductsWithRatings(
-    productsQuery.data || [],
-    { enabled: productsQuery.isSuccess },
-  );
+  const products = productsQuery.data || [];
+
+  const ratingsEnabled = productsQuery.isSuccess && products.length > 0;
+
+  const ratedProductsQuery = useProductsWithRatings(products, {
+    enabled: ratingsEnabled,
+  });
+
+  const isError =
+    productsQuery.isError || (ratingsEnabled && ratedProductsQuery.isError);
+
+  const isPending =
+    !isError &&
+    (productsQuery.isPending ||
+      (ratingsEnabled && ratedProductsQuery.isPending));
+
+  const refetch = async () => {
+    if (productsQuery.isError || !ratingsEnabled) {
+      return productsQuery.refetch();
+    }
+
+    if (ratedProductsQuery.isError) {
+      return ratedProductsQuery.refetch();
+    }
+
+    return Promise.all([productsQuery.refetch(), ratedProductsQuery.refetch()]);
+  };
 
   return {
-    data: ratedProductsQuery.data,
-    isPending: productsQuery.isPending || ratedProductsQuery.isPending,
-    isError: productsQuery.isError || ratedProductsQuery.isError,
-    refetch: () =>
-      Promise.all([productsQuery.refetch(), ratedProductsQuery.refetch()]),
+    data: ratedProductsQuery.data ?? products,
+    isPending,
+    isError,
+    refetch,
   };
 }
 

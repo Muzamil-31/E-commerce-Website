@@ -18,7 +18,9 @@ function ReviewCard({ review, isSample = false }) {
           <h3 className="font-semibold">{reviewerName}</h3>
 
           {isSample && (
-            <p className="text-xs text-amber-700 font-medium">Sample review</p>
+            <p className="text-xs text-amber-700 font-medium">
+              Imported review
+            </p>
           )}
 
           <p className="text-sm text-gray-500">
