@@ -1,12 +1,12 @@
 import { Field, useFormikContext } from "formik";
-import { FiCreditCard, FiSmartphone, FiDollarSign } from "react-icons/fi";
-
+import { FiCreditCard, FiSmartphone } from "react-icons/fi";
+import { FaIndianRupeeSign } from "react-icons/fa6";
 const paymentMethods = [
   {
     value: "Cash on Delivery",
     title: "Cash on Delivery",
     description: "Pay when your order arrives",
-    icon: FiDollarSign,
+    icon: FaIndianRupeeSign,
   },
   {
     value: "UPI",

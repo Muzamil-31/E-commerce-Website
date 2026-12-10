@@ -1,12 +1,11 @@
 import {
-  FiDollarSign,
   FiCheckCircle,
   FiClock,
   FiXCircle,
   FiCreditCard,
   FiArrowRight,
 } from "react-icons/fi";
-
+import { FaIndianRupeeSign } from "react-icons/fa6";
 import { Link } from "react-router-dom";
 
 import { formatPaymentAmount } from "../../../utils/formatPaymentAmount";
@@ -18,7 +17,7 @@ function PaymentOverview({ paymentStats }) {
     {
       title: "Verified UPI Revenue",
       value: formatPaymentAmount(paymentStats.verifiedRevenue),
-      icon: FiDollarSign,
+      icon: FaIndianRupeeSign,
       color: "bg-green-100 text-green-700",
     },
     {

@@ -13,15 +13,18 @@ function WishlistItem({ product }) {
 
   const stockLimitReached = (cartItem?.quantity || 0) >= product.stock;
 
-  // Add to Cart
+  // Move product from Wishlist to Cart
   function handleAddToCart() {
     if (stockLimitReached || product.stock <= 0) {
       toast.error("Stock limit reached!");
       return;
     }
 
-    addToCart(product);
-    toast.success("Product added to cart!");
+    addToCart(product, 1);
+
+    removeFromWishlist(product.id);
+
+    toast.success("Product moved to cart!");
   }
 
   // Remove from Wishlist
@@ -52,22 +55,25 @@ function WishlistItem({ product }) {
 
         <p className="text-xl font-bold mt-3">{formatPrice(product.price)}</p>
 
-        {/* Add to Cart */}
+        {/* Move to Cart */}
         <button
+          type="button"
           onClick={handleAddToCart}
           disabled={product.stock <= 0 || stockLimitReached}
           className="inline-flex w-full items-center justify-center gap-2 bg-black text-white py-2 rounded-lg mt-4 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <FiShoppingCart aria-hidden="true" />
+
           {product.stock <= 0
             ? "Out of Stock"
             : stockLimitReached
               ? "Stock Limit Reached"
-              : "Add to Cart"}
+              : "Move to Cart"}
         </button>
 
         {/* Remove from Wishlist */}
         <button
+          type="button"
           onClick={handleRemove}
           className="inline-flex w-full items-center justify-center gap-2 text-red-500 text-sm mt-3 hover:underline cursor-pointer"
         >

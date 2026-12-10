@@ -2,7 +2,6 @@ import {
   collection,
   doc,
   getDocFromServer,
-  getDocs,
   getDocsFromServer,
   addDoc,
   query,
@@ -154,19 +153,24 @@ export async function placeOrder({ customer, cart }) {
 // ========================================
 
 export async function getAllOrders() {
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Please login to continue");
+  }
+
   const orderQuery = query(
     collection(db, "orders"),
     orderBy("createdAt", "desc"),
   );
 
-  const snapshot = await getDocs(orderQuery);
+  const snapshot = await getDocsFromServer(orderQuery);
 
   return snapshot.docs.map((item) => ({
     ...item.data(),
     id: item.id,
   }));
 }
-
 // ========================================
 // Update order status
 // ========================================

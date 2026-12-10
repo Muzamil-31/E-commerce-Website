@@ -1,3 +1,4 @@
+import { formatPrice } from "../../utils/formatPrice";
 function ProductFilter({
   categories,
   category,
@@ -55,8 +56,8 @@ function ProductFilter({
         />
 
         <div className="flex justify-between text-sm text-gray-500 mt-2">
-          <span>$0</span>
-          <span>${maxPrice}</span>
+          <span>{formatPrice(0)}</span>
+          <span>{formatPrice(maxPrice)}</span>
         </div>
       </div>
 
