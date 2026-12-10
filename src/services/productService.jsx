@@ -66,24 +66,47 @@ export async function getProductPage({
 } = {}) {
   const constraints = [];
 
-  for (const clause of buildCatalogQueryPlan({ categoryPlan, priceMax })) {
+  // Apply category and price filters
+  const queryPlan = buildCatalogQueryPlan({
+    categoryPlan,
+    priceMax,
+  });
+
+  for (const clause of queryPlan) {
     if (clause.type === "where") {
       constraints.push(where(clause.field, clause.op, clause.value));
     }
   }
 
-  for (const { field, direction } of buildCatalogOrderPlan(sort)) {
+  // Build sorting plan
+  let orderPlan = buildCatalogOrderPlan(sort);
+
+  const hasPriceFilter = queryPlan.some(
+    (clause) => clause.type === "where" && clause.field === "price",
+  );
+
+  const hasPriceOrder = orderPlan.some((clause) => clause.field === "price");
+
+  // Ensure price ordering comes before document ID
+  if (hasPriceFilter && !hasPriceOrder) {
+    orderPlan = [{ field: "price", direction: "asc" }, ...orderPlan];
+  }
+
+  // Apply sorting
+  for (const { field, direction } of orderPlan) {
     constraints.push(
       orderBy(field === "__name__" ? documentId() : field, direction),
     );
   }
 
-  constraints.push(limit(pageSize));
-
+  // Apply pagination cursor
   if (lastDoc) {
     constraints.push(startAfter(lastDoc));
   }
 
+  constraints.push(limit(pageSize));
+
+  // Execute Firestore query
   const snapshot = await getDocsFromServer(
     query(productsCollection(), ...constraints),
   );
@@ -92,8 +115,7 @@ export async function getProductPage({
 
   return {
     products: mapDocs(snapshot),
-    // A full page may have a next page; the follow-up query (which returns
-    // fewer than pageSize documents) closes the cursor chain.
+
     lastDoc: docs.length === pageSize ? docs[docs.length - 1] : null,
   };
 }
@@ -173,8 +195,7 @@ export async function getNewArrivalProducts(productLimit = 8) {
     .filter((product) => getTimestamp(product.createdAt) > 0)
     .sort(
       (a, b) =>
-        getTimestamp(b.createdAt) -
-          getTimestamp(a.createdAt) ||
+        getTimestamp(b.createdAt) - getTimestamp(a.createdAt) ||
         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     )
     .slice(0, productLimit);
@@ -202,8 +223,7 @@ export async function getExclusiveOfferProducts(productLimit = 8) {
 export async function getTopRatedProducts(ratings, productLimit = 8) {
   const candidates = [...ratings.entries()]
     .filter(
-      ([, rating]) =>
-        rating.totalReviews > 0 && rating.averageRating >= 4,
+      ([, rating]) => rating.totalReviews > 0 && rating.averageRating >= 4,
     )
     .sort(
       ([idA, ratingA], [idB, ratingB]) =>
@@ -242,11 +262,7 @@ export async function getTopRatedProducts(ratings, productLimit = 8) {
 
 export async function getRelatedProducts(category, excludedProductId) {
   const snapshot = await getDocsFromServer(
-    query(
-      productsCollection(),
-      where("category", "==", category),
-      limit(5),
-    ),
+    query(productsCollection(), where("category", "==", category), limit(5)),
   );
 
   return mapDocs(snapshot)
