@@ -98,14 +98,20 @@ export function buildCatalogQueryPlan({
 // deterministic and mirrors the previous stable client-side sort (ties kept
 // the REST document-id order).
 export function buildCatalogOrderPlan(sort = "") {
-  const fields = CATALOG_SORT_FIELDS[sort];
+  switch (sort) {
+    case "price-low":
+      return [
+        { field: "price", direction: "asc" },
+        { field: "__name__", direction: "asc" },
+      ];
 
-  if (!fields) {
-    return [{ field: "__name__", direction: "asc" }];
+    case "price-high":
+      return [
+        { field: "price", direction: "desc" },
+        { field: "__name__", direction: "desc" },
+      ];
+
+    default:
+      return [{ field: "__name__", direction: "asc" }];
   }
-
-  return [
-    ...fields,
-    { field: "__name__", direction: "asc" },
-  ];
 }

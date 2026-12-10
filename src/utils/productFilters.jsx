@@ -60,14 +60,14 @@ function matchesProduct(product, filters, collections) {
 
   const hasRating =
     product.reviewCount > 0 || Number(product.originalRating) > 0;
-  const ratingValue = Number(product.rating) || Number(product.originalRating) || 0;
+  const ratingValue =
+    Number(product.rating) || Number(product.originalRating) || 0;
 
   const matchesRating =
     Number(rating) === 0 || (hasRating && ratingValue >= Number(rating));
 
   const matchesTopRated =
-    !topRatedOnly ||
-    (hasRating && ratingValue >= 4 && product.stock > 0);
+    !topRatedOnly || (hasRating && ratingValue >= 4 && product.stock > 0);
 
   return (
     matchesSearch &&
@@ -81,7 +81,9 @@ function matchesProduct(product, filters, collections) {
 }
 
 export function filterProducts(products = [], filters = {}, collections = {}) {
-  return products.filter((product) => matchesProduct(product, filters, collections));
+  return products.filter((product) =>
+    matchesProduct(product, filters, collections),
+  );
 }
 
 export function sortProducts(products = [], sort = "") {
@@ -91,13 +93,13 @@ export function sortProducts(products = [], sort = "") {
         return toTimestampMillis(b.createdAt) - toTimestampMillis(a.createdAt);
 
       case "price-low":
-        return a.price - b.price;
+        return Number(a.price) - Number(b.price);
 
       case "price-high":
-        return b.price - a.price;
+        return Number(b.price) - Number(a.price);
 
       case "rating":
-        return b.rating - a.rating;
+        return Number(b.rating) - Number(a.rating);
 
       case "name-asc":
         return a.title.localeCompare(b.title);
@@ -116,5 +118,8 @@ export function filterAndSortProducts(
   filters = {},
   collections = {},
 ) {
-  return sortProducts(filterProducts(products, filters, collections), filters.sort);
+  return sortProducts(
+    filterProducts(products, filters, collections),
+    filters.sort,
+  );
 }
