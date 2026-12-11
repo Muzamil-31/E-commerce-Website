@@ -131,7 +131,7 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
 
   // Full catalog query
   const fullCatalogQuery = useQuery({
-    queryKey: ["products", "full-catalog"],
+    queryKey: ["products"],
 
     queryFn: getProducts,
 
@@ -144,7 +144,7 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
 
   // Products with combined ratings
   const ratedCatalogQuery = useRatedProducts({
-    enabled: !canUseServerQuery && needsCombinedRatings,
+    enabled: !canUseServerQuery && needsCombinedRatings && !hasNoMatch,
   });
 
   const clientCatalog = useMemo(
@@ -348,9 +348,9 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
 
       queryFn: () => fetchCatalogPage(currentPage + 1),
 
-      staleTime: 30 * 1000,
+      staleTime: 2 * 60 * 1000,
 
-      retry: 1,
+      gcTime: 10 * 60 * 1000,
     });
   };
 

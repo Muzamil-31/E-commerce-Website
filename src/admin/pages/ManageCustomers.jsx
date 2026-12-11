@@ -6,7 +6,7 @@ import {
   useAllCustomers,
   useCustomerStats,
 } from "../hooks/useCustomers";
-
+import { useDebounce } from "../../hooks/useDebounce";
 import { formatPrice } from "../../utils/formatPrice";
 
 import StatCard from "../components/common/StatCard";
@@ -16,10 +16,11 @@ import Loader from "../../components/common/Loader";
 import ErrorMessage from "../../components/common/ErrorMessage";
 
 function ManageCustomers() {
-  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
 
-  const hasSearch = Boolean(search.trim());
+  const debouncedSearch = useDebounce(search, 300);
+
+  const hasSearch = Boolean(debouncedSearch.trim());
 
   // Paginated customers
   const {
@@ -79,14 +80,14 @@ function ManageCustomers() {
 
   // Search across the full customer list
   const filteredCustomers = useMemo(() => {
-    const text = search.trim().toLowerCase();
+    const text = debouncedSearch.trim().toLowerCase();
 
     return customers.filter(
       (customer) =>
         (customer.fullName || "").toLowerCase().includes(text) ||
         (customer.email || "").toLowerCase().includes(text),
     );
-  }, [customers, search]);
+  }, [customers, debouncedSearch]);
 
   // Pagination
   const resultCount = hasSearch ? filteredCustomers.length : total;

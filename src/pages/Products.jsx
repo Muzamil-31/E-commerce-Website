@@ -25,7 +25,11 @@ function Products() {
 
   // Catalog data
   const catalog = useCatalog({
-    priceMax: filters.maxPrice === priceLimit ? null : filters.maxPrice,
+    priceMax:
+      !filters.priceSelected || filters.debouncedMaxPrice === priceLimit
+        ? null
+        : filters.debouncedMaxPrice,
+
     rating: filters.rating,
   });
 

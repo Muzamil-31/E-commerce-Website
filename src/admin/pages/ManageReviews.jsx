@@ -11,7 +11,7 @@ import Pagination from "../../components/common/Pagination";
 
 import { useProducts } from "../../hooks/useProducts";
 import { usePagination } from "../../hooks/usePagination";
-
+import { useDebounce } from "../../hooks/useDebounce";
 import {
   useAdminReviews,
   useUpdateReviewStatus,
@@ -22,11 +22,12 @@ function ManageReviews() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [rating, setRating] = useState("All");
+  const debouncedSearch = useDebounce(search, 300);
 
   const [selectedAction, setSelectedAction] = useState(null);
 
   const { data: reviews = [], isPending, isError, refetch } = useAdminReviews();
-    
+
   const {
     data: products = [],
     isPending: productsLoading,
@@ -47,8 +48,9 @@ function ManageReviews() {
   );
 
   // Search and filter reviews
+  // Search and filter reviews
   const filteredReviews = useMemo(() => {
-    const searchTerm = search.trim().toLowerCase();
+    const searchTerm = debouncedSearch.trim().toLowerCase();
 
     return reviews.filter((review) => {
       const product = productMap.get(String(review.productId));
@@ -71,7 +73,7 @@ function ManageReviews() {
 
       return matchesSearch && matchesStatus && matchesRating;
     });
-  }, [reviews, search, status, rating, productMap]);
+  }, [reviews, debouncedSearch, status, rating, productMap]);
 
   const { currentPage, setCurrentPage, totalPages, paginatedItems } =
     usePagination(filteredReviews, 10);

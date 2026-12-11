@@ -4,7 +4,7 @@ import { useAdminOrders, useUpdateOrderStatus } from "../hooks/useAdminOrders";
 
 import { usePagination } from "../../hooks/usePagination";
 import { ORDER_STATUSES } from "../../utils/orderStatus";
-
+import { useDebounce } from "../../hooks/useDebounce";
 import StatCard from "../components/common/StatCard";
 import OrderTable from "../components/orders/OrderTable";
 
@@ -15,7 +15,7 @@ function ManageOrders() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [selectedOrder, setSelectedOrder] = useState(null);
-
+  const debouncedSearch = useDebounce(search, 300);
   const { data: orders = [], isPending, isError, refetch } = useAdminOrders();
 
   const updateMutation = useUpdateOrderStatus();
@@ -34,8 +34,9 @@ function ManageOrders() {
   }, [orders]);
 
   // Search and filter
+  // Search and filter
   const filteredOrders = useMemo(() => {
-    const text = search.trim().toLowerCase();
+    const text = debouncedSearch.trim().toLowerCase();
 
     return orders.filter((order) => {
       const customerName =
@@ -50,7 +51,7 @@ function ManageOrders() {
 
       return matchesSearch && matchesStatus;
     });
-  }, [orders, search, status]);
+  }, [orders, debouncedSearch, status]);
 
   const { currentPage, setCurrentPage, totalPages, paginatedItems } =
     usePagination(filteredOrders, 10);
@@ -243,7 +244,7 @@ function ManageOrders() {
 
             {selectedOrder.nextStatus === "Delivered" && (
               <p className="text-sm text-orange-600 mt-3">
-                This will also mark the demo payment as Paid.
+                Payment must be confirmed before completing delivery.
               </p>
             )}
 

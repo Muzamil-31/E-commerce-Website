@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 
 import { useProducts, useCategories } from "../../hooks/useProducts";
-
+import { useDebounce } from "../../hooks/useDebounce";
 import { usePagination } from "../../hooks/usePagination";
 import { Link } from "react-router-dom";
 import { useDeleteProduct } from "../hooks/useProductMutations";
@@ -13,7 +13,7 @@ import ErrorMessage from "../../components/common/ErrorMessage";
 function ManageProducts() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
-
+  const debouncedSearch = useDebounce(search, 300);
   const { data: products = [], isPending, isError, refetch } = useProducts();
 
   const { data: categories = [] } = useCategories();
@@ -34,7 +34,7 @@ function ManageProducts() {
     }
   };
   const filteredProducts = useMemo(() => {
-    const searchText = search.trim().toLowerCase();
+    const searchText = debouncedSearch.trim().toLowerCase();
 
     return products.filter((product) => {
       const matchesSearch =
@@ -45,7 +45,7 @@ function ManageProducts() {
 
       return matchesSearch && matchesCategory;
     });
-  }, [products, search, category]);
+  }, [products, debouncedSearch, category]);
 
   const { currentPage, setCurrentPage, totalPages, paginatedItems } =
     usePagination(filteredProducts, 10);
