@@ -1,6 +1,7 @@
 import { Field, useFormikContext } from "formik";
-import { FiCreditCard, FiSmartphone } from "react-icons/fi";
+import { FiSmartphone } from "react-icons/fi";
 import { FaIndianRupeeSign } from "react-icons/fa6";
+
 const paymentMethods = [
   {
     value: "Cash on Delivery",
@@ -13,12 +14,6 @@ const paymentMethods = [
     title: "UPI — Scan & Pay",
     description: "Google Pay, PhonePe, Paytm and BHIM",
     icon: FiSmartphone,
-  },
-  {
-    value: "Bank Account Transfer",
-    title: "Bank Account Transfer",
-    description: "Transfer using your bank account",
-    icon: FiCreditCard,
   },
 ];
 

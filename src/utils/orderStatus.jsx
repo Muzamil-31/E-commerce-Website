@@ -14,6 +14,21 @@ export const NEXT_ORDER_STATUS = {
   Shipped: "Delivered",
 };
 
+const PAYMENT_GATED_STATUSES = [
+  "Confirmed",
+  "Processing",
+  "Shipped",
+  "Delivered",
+];
+
+export function requiresPaymentBeforeStatus(order, status) {
+  return (
+    order.paymentMethod !== "Cash on Delivery" &&
+    order.paymentStatus !== "Paid" &&
+    PAYMENT_GATED_STATUSES.includes(status)
+  );
+}
+
 export const ORDER_STATUS_COLORS = {
   Placed: "bg-yellow-100 text-yellow-700",
   Confirmed: "bg-indigo-100 text-indigo-700",

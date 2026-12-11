@@ -3,8 +3,11 @@ import { useState, useMemo } from "react";
 import { useAdminOrders, useUpdateOrderStatus } from "../hooks/useAdminOrders";
 
 import { usePagination } from "../../hooks/usePagination";
-import { ORDER_STATUSES } from "../../utils/orderStatus";
 import { useDebounce } from "../../hooks/useDebounce";
+import {
+  ORDER_STATUSES,
+  requiresPaymentBeforeStatus,
+} from "../../utils/orderStatus";
 import StatCard from "../components/common/StatCard";
 import OrderTable from "../components/orders/OrderTable";
 
@@ -33,7 +36,6 @@ function ManageOrders() {
     };
   }, [orders]);
 
-  // Search and filter
   // Search and filter
   const filteredOrders = useMemo(() => {
     const text = debouncedSearch.trim().toLowerCase();
@@ -243,8 +245,16 @@ function ManageOrders() {
             </p>
 
             {selectedOrder.nextStatus === "Delivered" && (
-              <p className="text-sm text-orange-600 mt-3">
-                Payment must be confirmed before completing delivery.
+              <p
+                className={`text-sm mt-3 ${
+                  selectedOrder.order.paymentMethod === "Cash on Delivery"
+                    ? "text-orange-600"
+                    : "text-green-600"
+                }`}
+              >
+                {selectedOrder.order.paymentMethod === "Cash on Delivery"
+                  ? "Confirm that delivery was successful and the COD cash was collected. This will mark the order as Delivered and payment as Paid."
+                  : "The online payment is verified. Confirm successful delivery."}
               </p>
             )}
 
@@ -260,7 +270,13 @@ function ManageOrders() {
 
               <button
                 onClick={confirmStatusChange}
-                disabled={updateMutation.isPending}
+                disabled={
+                  updateMutation.isPending ||
+                  requiresPaymentBeforeStatus(
+                    selectedOrder.order,
+                    selectedOrder.nextStatus,
+                  )
+                }
                 className="bg-black text-white
                 px-5 py-2 rounded-lg cursor-pointer
                 disabled:opacity-50"

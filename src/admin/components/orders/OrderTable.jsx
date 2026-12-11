@@ -1,5 +1,8 @@
 import { formatPrice } from "../../../utils/formatPrice";
-import { NEXT_ORDER_STATUS } from "../../../utils/orderStatus";
+import {
+  NEXT_ORDER_STATUS,
+  requiresPaymentBeforeStatus,
+} from "../../../utils/orderStatus";
 import { Link } from "react-router-dom";
 import OrderStatusBadge from "../../../components/orders/OrderStatusBadge";
 function OrderTable({ orders = [], onStatusChange, isUpdating }) {
@@ -101,10 +104,13 @@ function OrderTable({ orders = [], onStatusChange, isUpdating }) {
                     {nextStatus && (
                       <button
                         onClick={() => onStatusChange(order, nextStatus)}
-                        disabled={isUpdating}
+                        disabled={
+                          isUpdating ||
+                          requiresPaymentBeforeStatus(order, nextStatus)
+                        }
                         className="bg-black text-white px-3 py-2
         rounded-lg text-xs cursor-pointer
-        disabled:opacity-50"
+        disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Mark as {nextStatus}
                       </button>
