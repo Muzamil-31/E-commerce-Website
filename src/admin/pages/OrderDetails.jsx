@@ -8,7 +8,11 @@ import {
   useUpdateOrderStatus,
 } from "../hooks/useAdminOrders";
 
-import { NEXT_ORDER_STATUS, canCancelOrder } from "../../utils/orderStatus";
+import {
+  NEXT_ORDER_STATUS,
+  canCancelOrder,
+  requiresPaymentBeforeStatus,
+} from "../../utils/orderStatus";
 
 import { formatPrice } from "../../utils/formatPrice";
 
@@ -58,11 +62,7 @@ function OrderDetails() {
 
   const isCOD = order.paymentMethod === "Cash on Delivery";
 
-  // Restrict shipping until online payment is confirmed
-  const requiresPayment =
-    ["Shipped", "Delivered"].includes(nextStatus) &&
-    !isCOD &&
-    order.paymentStatus !== "Paid";
+  const requiresPayment = requiresPaymentBeforeStatus(order, nextStatus);
 
   return (
     <section className="space-y-6">
@@ -237,7 +237,7 @@ function OrderDetails() {
             bg-yellow-50 border border-yellow-200
             rounded-lg p-3 text-right"
           >
-            Confirm the demo payment before shipping this order.
+            Verify the online payment before moving this order to {nextStatus}.
           </p>
         )}
       </div>
@@ -274,14 +274,16 @@ function OrderDetails() {
             {/* COD Payment Confirmation */}
             {selectedStatus === "Delivered" && isCOD && (
               <p className="text-sm text-orange-600 mt-3">
-                This will mark the demo COD payment as Paid.
+                Confirm that delivery was successful and the COD cash was
+                collected. This will mark the order as Delivered and payment as
+                Paid.
               </p>
             )}
 
             {/* Online Payment Information */}
             {selectedStatus === "Delivered" && !isCOD && (
               <p className="text-sm text-green-600 mt-3">
-                The demo payment has already been confirmed.
+                The online payment is verified. Confirm successful delivery.
               </p>
             )}
 

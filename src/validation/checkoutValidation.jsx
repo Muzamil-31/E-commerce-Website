@@ -30,6 +30,6 @@ export const checkoutValidation = Yup.object({
 
   // Payment method validation
   paymentMethod: Yup.string()
-    .oneOf(["Cash on Delivery", "UPI", "Bank Account Transfer"])
+    .oneOf(["Cash on Delivery", "UPI"])
     .required("Select a payment method"),
 });

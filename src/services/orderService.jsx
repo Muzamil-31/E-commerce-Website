@@ -16,7 +16,11 @@ import { db, auth } from "../config/firebase";
 import { PAYMENT_METHODS } from "../utils/paymentMethods";
 import { PAYMENT_STATUS } from "../utils/paymentStatus";
 
-import { NEXT_ORDER_STATUS, canCancelOrder } from "../utils/orderStatus";
+import {
+  NEXT_ORDER_STATUS,
+  canCancelOrder,
+  requiresPaymentBeforeStatus,
+} from "../utils/orderStatus";
 
 // ========================================
 // Place a new order
@@ -38,9 +42,9 @@ export async function placeOrder({ customer, cart }) {
   // Payment method validation
   const paymentMethod = customer.paymentMethod;
 
-  const validPaymentMethod = PAYMENT_METHODS.some(
-    (method) => method.value === paymentMethod,
-  );
+  const validPaymentMethod =
+    ["Cash on Delivery", "UPI"].includes(paymentMethod) &&
+    PAYMENT_METHODS.some((method) => method.value === paymentMethod);
 
   if (!validPaymentMethod) {
     throw new Error("Invalid payment method");
@@ -199,16 +203,8 @@ export async function updateOrderStatus({ id, status }) {
       throw new Error("Invalid order status transition");
     }
 
-    const isPrepaid = order.paymentMethod !== "Cash on Delivery";
-
-    const isPaid = order.paymentStatus === PAYMENT_STATUS.PAID;
-
     // Prevent processing unpaid prepaid orders
-    if (
-      isPrepaid &&
-      !isPaid &&
-      ["Confirmed", "Processing", "Shipped", "Delivered"].includes(status)
-    ) {
+    if (requiresPaymentBeforeStatus(order, status)) {
       throw new Error("Payment must be verified before processing this order.");
     }
 
@@ -228,22 +224,19 @@ export async function updateOrderStatus({ id, status }) {
       }
     }
 
-    // Require actual COD collection confirmation
-    if (
-      status === "Delivered" &&
-      order.paymentMethod === "Cash on Delivery" &&
-      !isPaid
-    ) {
-      throw new Error(
-        "Confirm COD payment collection before completing delivery.",
-      );
-    }
-
-    // Update order status only
-    transaction.update(orderRef, {
+    const updates = {
       status,
       updatedAt: serverTimestamp(),
-    });
+    };
+
+    if (
+      status === "Delivered" &&
+      order.paymentMethod === "Cash on Delivery"
+    ) {
+      updates.paymentStatus = PAYMENT_STATUS.PAID;
+    }
+
+    transaction.update(orderRef, updates);
   });
 }
 
