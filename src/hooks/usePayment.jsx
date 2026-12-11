@@ -9,6 +9,8 @@ import {
   submitPaymentReference,
 } from "../services/paymentService";
 
+import { PAYMENT_STATUS } from "../utils/paymentStatus";
+
 // Fetch payment
 export function usePayment(orderId) {
   const { user, loading } = useAuth();
@@ -21,16 +23,26 @@ export function usePayment(orderId) {
 
     enabled: !loading && !!orderId && !!userId,
 
-    staleTime: 0,
+    staleTime: 30 * 1000,
 
-    refetchOnWindowFocus: true,
+    gcTime: 5 * 60 * 1000,
 
-    refetchInterval: (query) =>
-      query.state.data?.paymentStatus === "Verification Pending"
-        ? 15000
-        : false,
+    refetchOnWindowFocus: false,
 
-    retry: 1,
+    refetchOnReconnect: false,
+
+    retry: false,
+
+    refetchInterval: (query) => {
+      if (query.state.status === "error") {
+        return false;
+      }
+
+      return query.state.data?.paymentStatus ===
+        PAYMENT_STATUS.VERIFICATION_PENDING
+        ? 30000
+        : false;
+    },
   });
 }
 
@@ -65,7 +77,8 @@ export function useSubmitPayment() {
     },
   });
 }
-//payment hooks:
+
+// Fetch payment order
 export function usePaymentOrder(orderId) {
   const { user, loading } = useAuth();
   const userId = user?.uid;
@@ -77,14 +90,29 @@ export function usePaymentOrder(orderId) {
 
     enabled: !loading && !!orderId && !!userId,
 
-    staleTime: 0,
+    staleTime: 30 * 1000,
 
-    refetchOnMount: "always",
+    gcTime: 5 * 60 * 1000,
 
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
 
-    retry: 1,
+    refetchOnReconnect: false,
 
-    refetchInterval: 15000,
+    retry: false,
+
+    refetchInterval: (query) => {
+      const order = query.state.data;
+
+      if (
+        query.state.status === "error" ||
+        !order ||
+        order.status === "Cancelled" ||
+        order.paymentStatus === PAYMENT_STATUS.PAID
+      ) {
+        return false;
+      }
+
+      return 30000;
+    },
   });
 }

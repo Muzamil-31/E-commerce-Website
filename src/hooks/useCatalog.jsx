@@ -23,11 +23,12 @@ function useProductIdsFromCartAndWishlist() {
   const wishlistItems = useSelector(selectWishlist);
 
   return useMemo(
-    () => [
-      ...new Set(
-        [...cartItems, ...wishlistItems].map((item) => String(item.id)),
-      ),
-    ],
+    () =>
+      [
+        ...new Set(
+          [...cartItems, ...wishlistItems].map((item) => String(item.id)),
+        ),
+      ].sort(),
     [cartItems, wishlistItems],
   );
 }
@@ -131,10 +132,14 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
   // Full catalog query
   const fullCatalogQuery = useQuery({
     queryKey: ["products", "full-catalog"],
+
     queryFn: getProducts,
-    enabled: !canUseServerQuery && !needsCombinedRatings,
-    staleTime: 60 * 1000,
-    gcTime: 10 * 60 * 1000,
+
+    enabled: !canUseServerQuery && !needsCombinedRatings && !hasNoMatch,
+
+    staleTime: 5 * 60 * 1000,
+
+    gcTime: 15 * 60 * 1000,
   });
 
   // Products with combined ratings
@@ -174,7 +179,13 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
 
     enabled: canUseServerQuery && !hasNoMatch,
 
-    staleTime: 60 * 1000,
+    staleTime: 5 * 60 * 1000,
+
+    gcTime: 15 * 60 * 1000,
+
+    refetchOnWindowFocus: false,
+
+    retry: false,
   });
 
   const total = hasNoMatch
@@ -219,9 +230,8 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
 
         queryFn: () => loadPage(targetPage - 1),
 
-        staleTime: 30 * 1000,
-
-        retry: 1,
+        staleTime: 2 * 60 * 1000,
+        gcTime: 10 * 60 * 1000,
       });
 
       if (!previousPage.lastDoc) {
@@ -253,9 +263,9 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
       !hasNoMatch &&
       (totalQuery.data !== undefined || currentPage === 1),
 
-    staleTime: 30 * 1000,
+    staleTime: 2 * 60 * 1000,
 
-    gcTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 
   // ================================================================
@@ -271,7 +281,11 @@ export function useCatalog({ priceMax = null, rating = 0 } = {}) {
 
     enabled: syncIds.length > 0,
 
-    staleTime: 60 * 1000,
+    staleTime: 2 * 60 * 1000,
+
+    gcTime: 10 * 60 * 1000,
+
+    refetchOnWindowFocus: false,
   });
 
   // ================================================================

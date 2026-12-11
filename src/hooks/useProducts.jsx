@@ -17,14 +17,12 @@ import {
 export function useProducts({ enabled = true } = {}) {
   return useQuery({
     queryKey: ["products"],
-    queryFn: () => getProducts(),
+    queryFn: getProducts,
+
     enabled,
-    staleTime: 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-    retry: 1,
+
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
   });
 }
 
@@ -33,21 +31,22 @@ export function useProductById(id) {
   return useQuery({
     queryKey: ["products", String(id)],
     queryFn: () => getProductById(id),
+
     enabled: !!id,
-    staleTime: 60 * 1000,
+
+    staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    retry: 1,
   });
 }
 
-// Total number of products matching server-side filters
+// Total matching products
 export function useProductTotal({
   categoryPlan = null,
   priceMax = null,
   enabled = true,
 } = {}) {
   return useQuery({
-    queryKey: ["products", "total", categoryPlan ?? null, priceMax ?? null],
+    queryKey: ["catalog", "total", categoryPlan ?? null, priceMax ?? null],
 
     queryFn: () =>
       getProductTotal({
@@ -56,11 +55,11 @@ export function useProductTotal({
       }),
 
     enabled,
-    staleTime: 60 * 1000,
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-    retry: 1,
+
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+
+    retry: false,
   });
 }
 
@@ -69,11 +68,9 @@ export function useMaxProductPrice() {
   return useQuery({
     queryKey: ["products", "max-price"],
     queryFn: getMaxProductPrice,
-    staleTime: 60 * 1000,
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-    retry: 1,
+
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
   });
 }
 
@@ -88,13 +85,12 @@ export function useCategories() {
       return snapshot.docs.map((doc) => doc.data().slug || doc.id);
     },
 
-    staleTime: 5 * 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-    retry: 1,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 20 * 60 * 1000,
   });
 }
 
-// Fetch related products by category
+// Fetch related products
 export function useRelatedProducts(
   category,
   excludedProductId,
@@ -107,13 +103,12 @@ export function useRelatedProducts(
 
     enabled: enabled && !!category && !!excludedProductId,
 
-    staleTime: 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-    retry: 1,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
   });
 }
 
-// Fetch new arrival products
+// Fetch new arrivals
 export function useNewArrivalProducts({ limit = 8, enabled = true } = {}) {
   return useQuery({
     queryKey: ["products", "new-arrivals", limit],
@@ -121,13 +116,13 @@ export function useNewArrivalProducts({ limit = 8, enabled = true } = {}) {
     queryFn: () => getNewArrivalProducts(limit),
 
     enabled,
-    staleTime: 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-    retry: 1,
+
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
   });
 }
 
-// Fetch exclusive offer products
+// Fetch exclusive offers
 export function useExclusiveOfferProducts({ limit = 8, enabled = true } = {}) {
   return useQuery({
     queryKey: ["products", "exclusive-offers", limit],
@@ -135,18 +130,17 @@ export function useExclusiveOfferProducts({ limit = 8, enabled = true } = {}) {
     queryFn: () => getExclusiveOfferProducts(limit),
 
     enabled,
-    staleTime: 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-    retry: 1,
+
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
   });
 }
 
-// Fetch top rated products
+// Fetch top-rated products
 export function useTopRatedProducts(
   ratings,
   { limit = 8, enabled = true } = {},
 ) {
-  // Create a serializable snapshot of the ratings Map
   const ratingsSnapshot = Array.from(
     ratings.entries(),
     ([productId, rating]) => ({
@@ -163,8 +157,7 @@ export function useTopRatedProducts(
 
     enabled: enabled && ratings.size > 0,
 
-    staleTime: 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-    retry: 1,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
   });
 }

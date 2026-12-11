@@ -7,8 +7,23 @@ export function useDashboard() {
 
   return useQuery({
     queryKey: ["admin-dashboard", user?.uid],
+
     queryFn: getDashboardStats,
+
     enabled: !!user && isAdmin,
-    staleTime: 60 * 1000,
+
+    staleTime: 5 * 60 * 1000,
+
+    gcTime: 15 * 60 * 1000,
+
+    refetchOnWindowFocus: false,
+
+    refetchOnReconnect: false,
+
+    refetchInterval: false,
+
+    retry: false,
+
+    retryOnMount: false,
   });
 }

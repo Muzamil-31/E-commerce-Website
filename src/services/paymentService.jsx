@@ -3,6 +3,8 @@ import {
   doc,
   query,
   orderBy,
+  limit,
+  startAfter,
   getDocsFromServer,
   getDocFromServer,
   runTransaction,
@@ -330,5 +332,37 @@ export async function verifyPayment({
   return {
     orderId,
     action,
+  };
+}
+// Fetch paginated payments for the admin
+export async function getPaginatedPayments({
+  pageSize = 20,
+  lastDocument = null,
+} = {}) {
+  const user = auth.currentUser;
+
+  if (!user) {
+    throw new Error("Please login to continue.");
+  }
+
+  const constraints = [orderBy("createdAt", "desc"), limit(pageSize)];
+
+  if (lastDocument) {
+    constraints.push(startAfter(lastDocument));
+  }
+
+  const paymentsQuery = query(collection(db, "payments"), ...constraints);
+
+  const snapshot = await getDocsFromServer(paymentsQuery);
+
+  return {
+    payments: snapshot.docs.map((item) => ({
+      ...item.data(),
+      id: item.id,
+    })),
+
+    lastDocument: snapshot.docs.at(-1) || null,
+
+    hasMore: snapshot.size === pageSize,
   };
 }
