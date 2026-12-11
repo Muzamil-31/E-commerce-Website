@@ -17,6 +17,7 @@ import ErrorMessage from "../../components/common/ErrorMessage";
 
 function ManageCustomers() {
   const [search, setSearch] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const debouncedSearch = useDebounce(search, 300);
 
