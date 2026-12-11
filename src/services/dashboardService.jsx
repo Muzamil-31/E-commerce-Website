@@ -14,11 +14,9 @@ import { PAYMENT_STATUS } from "../utils/paymentStatus";
 import { getAllPayments } from "./paymentService";
 import { calculatePaymentStats } from "../utils/calculatePaymentStats";
 
-const NON_UPI_PAYMENT_METHODS = new Set(
-  PAYMENT_METHODS.filter(({ value }) => value !== "UPI").map(
-    ({ value }) => value,
-  ),
-);
+const NON_UPI_PAYMENT_METHODS = PAYMENT_METHODS.filter(
+  ({ value }) => value !== "UPI",
+).map(({ value }) => value);
 
 export async function getDashboardStats() {
   const products = collection(db, "products");
@@ -37,13 +35,13 @@ export async function getDashboardStats() {
     payments,
   ] = await Promise.all([
     // Total products
-    getCountFromServer(query(products)),
+    getCountFromServer(products),
 
     // Low stock products
     getCountFromServer(query(products, where("stock", "<=", 10))),
 
     // Total orders
-    getCountFromServer(query(orders)),
+    getCountFromServer(orders),
 
     // Pending orders
     getCountFromServer(query(orders, where("status", "==", "Placed"))),
@@ -51,15 +49,21 @@ export async function getDashboardStats() {
     // Total customers
     getCountFromServer(query(users, where("role", "==", "customer"))),
 
-    // Fetch paid orders
-    getDocsFromServer(
-      query(orders, where("paymentStatus", "==", PAYMENT_STATUS.PAID)),
-    ),
+    // Fetch only paid non-UPI orders
+    NON_UPI_PAYMENT_METHODS.length > 0
+      ? getDocsFromServer(
+          query(
+            orders,
+            where("paymentStatus", "==", PAYMENT_STATUS.PAID),
+            where("paymentMethod", "in", NON_UPI_PAYMENT_METHODS),
+          ),
+        )
+      : Promise.resolve({ docs: [] }),
 
     // Recent orders
     getDocsFromServer(query(orders, orderBy("createdAt", "desc"), limit(5))),
 
-    // Pending payments
+    // Pending payment candidates
     getDocsFromServer(
       query(orders, where("paymentStatus", "==", PAYMENT_STATUS.PENDING)),
     ),
@@ -72,11 +76,7 @@ export async function getDashboardStats() {
   const nonUpiRevenuePaise = paidOrdersSnapshot.docs.reduce((total, item) => {
     const order = item.data();
 
-    if (
-      NON_UPI_PAYMENT_METHODS.has(order.paymentMethod) &&
-      Number.isFinite(order.total) &&
-      order.total > 0
-    ) {
+    if (Number.isFinite(order.total) && order.total > 0) {
       return total + Math.round(order.total * 100);
     }
 
@@ -100,25 +100,18 @@ export async function getDashboardStats() {
   // Verified UPI payment statistics
   const paymentStats = calculatePaymentStats(payments, pendingOrderCandidates);
 
-  // Combine non-UPI revenue and verified UPI revenue
+  // Combine non-UPI and verified UPI revenue
   const totalRevenue =
     (nonUpiRevenuePaise + paymentStats.verifiedRevenue) / 100;
 
   return {
     totalProducts: productCountSnapshot.data().count,
-
     totalOrders: orderCountSnapshot.data().count,
-
     totalCustomers: customerCountSnapshot.data().count,
-
     totalRevenue,
-
     lowStockProducts: lowStockSnapshot.data().count,
-
     pendingOrders: pendingOrderSnapshot.data().count,
-
     recentOrders,
-
     paymentStats,
   };
 }

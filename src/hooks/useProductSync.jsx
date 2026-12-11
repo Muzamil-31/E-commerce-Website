@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { getProductsByIds } from "../services/productService";
 
 import { selectCart, syncCart } from "../redux/slices/cartSlice";
-
 import { selectWishlist, syncWishlist } from "../redux/slices/wishlistSlice";
 
 import { formatProduct } from "../utils/formatProduct";
@@ -44,15 +43,15 @@ export function useProductSync() {
 
     enabled: productIds.length > 0,
 
-    staleTime: 60 * 1000,
+    staleTime: 2 * 60 * 1000,
 
     gcTime: 10 * 60 * 1000,
 
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
 
     refetchOnReconnect: true,
 
-    retry: 1,
+    refetchInterval: false,
   });
 
   // Notify the user without modifying saved products
@@ -62,7 +61,7 @@ export function useProductSync() {
     }
   }, [isError]);
 
-  // Synchronize only after a successful server response
+  // Synchronize only after a successful response
   useEffect(() => {
     if (
       productIds.length === 0 ||
@@ -78,7 +77,6 @@ export function useProductSync() {
 
     const formattedProducts = products.map(formatProduct);
 
-    // Synchronize cart and wishlist
     dispatch(syncCart(formattedProducts));
     dispatch(syncWishlist(formattedProducts));
 

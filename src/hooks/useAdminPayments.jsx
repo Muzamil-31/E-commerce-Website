@@ -17,17 +17,19 @@ export function useAdminPayments() {
 
     enabled: !loading && !!user?.uid && isAdmin,
 
-    staleTime: 0,
+    staleTime: 2 * 60 * 1000,
 
-    gcTime: 0,
+    gcTime: 10 * 60 * 1000,
 
-    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
 
-    refetchOnWindowFocus: true,
+    refetchOnReconnect: false,
 
-    refetchInterval: 15000,
+    refetchInterval: false,
 
-    retry: 1,
+    retry: false,
+
+    retryOnMount: false,
   });
 }
 
@@ -51,10 +53,6 @@ export function useVerifyPayment() {
 
         queryClient.invalidateQueries({
           queryKey: ["admin-order", user?.uid],
-        }),
-
-        queryClient.invalidateQueries({
-          queryKey: ["paymentOrder", user?.uid],
         }),
 
         queryClient.invalidateQueries({

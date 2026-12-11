@@ -12,7 +12,39 @@ import { AuthProvider } from "./context/AuthProvider";
 import App from "./App.jsx";
 import "./index.css";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60 * 1000,
+
+      gcTime: 10 * 60 * 1000,
+
+      refetchOnWindowFocus: false,
+
+      refetchOnReconnect: true,
+
+      refetchInterval: false,
+
+      retry: (failureCount, error) => {
+        if (
+          error?.code === "resource-exhausted" ||
+          error?.code === "permission-denied" ||
+          error?.code === "unauthenticated" ||
+          error?.status === 429 ||
+          error?.response?.status === 429
+        ) {
+          return false;
+        }
+
+        return failureCount < 1;
+      },
+    },
+
+    mutations: {
+      retry: false,
+    },
+  },
+});
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

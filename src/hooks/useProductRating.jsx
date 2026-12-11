@@ -13,14 +13,14 @@ export function useProductRating({ enabled = true } = {}) {
     dataUpdatedAt,
   } = useQuery({
     queryKey: ["reviews", "approved"],
+
     queryFn: getAllApprovedReviews,
+
     enabled,
-    staleTime: 60 * 1000,
-    gcTime: 10 * 60 * 1000,
-    refetchOnMount: true,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-    retry: 1,
+
+    staleTime: 5 * 60 * 1000,
+
+    gcTime: 15 * 60 * 1000,
   });
 
   const { ratings, reviewsByProduct } = useMemo(() => {
