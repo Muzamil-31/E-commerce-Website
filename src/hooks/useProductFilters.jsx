@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-
+import { useDebounce } from "./useDebounce";
 // Filter STATE management for the product catalog.
 //
 // This hook owns the URL search parameters (search, category, sort, offers,
@@ -13,15 +13,19 @@ export function useProductFilters({ priceLimit = 0 } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const resetPage = useCallback(() => {
+    if (!searchParams.has("page")) return;
+
     setSearchParams(
       (previous) => {
         const params = new URLSearchParams(previous);
+
         params.delete("page");
+
         return params;
       },
       { replace: true },
     );
-  }, [setSearchParams]);
+  }, [searchParams, setSearchParams]);
 
   const category = searchParams.get("category") || "";
   const search = searchParams.get("search") || "";
@@ -36,6 +40,10 @@ export function useProductFilters({ priceLimit = 0 } = {}) {
   const maxPrice = selectedPrice ?? priceLimit;
   const priceSelected = selectedPrice !== null;
 
+  // Debounced price for database queries
+  const debouncedPrice = useDebounce(selectedPrice, 500);
+
+  const debouncedMaxPrice = debouncedPrice ?? priceLimit;
   const setSort = useCallback(
     (value) => {
       setSearchParams((previous) => {
@@ -124,6 +132,7 @@ export function useProductFilters({ priceLimit = 0 } = {}) {
     category,
     setCategory,
     maxPrice,
+    debouncedMaxPrice,
     setMaxPrice,
     priceLimit,
     priceSelected,

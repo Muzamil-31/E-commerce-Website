@@ -3,7 +3,7 @@ import { useState, useMemo } from "react";
 import { useProducts } from "../../hooks/useProducts";
 import { usePagination } from "../../hooks/usePagination";
 import { useUpdateStock } from "../hooks/useInventory";
-
+import { useDebounce } from "../../hooks/useDebounce";
 import StatCard from "../components/common/StatCard";
 import InventoryTable from "../components/inventory/InventoryTable";
 import StockModal from "../components/inventory/StockModal";
@@ -15,7 +15,7 @@ function Inventory() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
-
+  const debouncedSearch = useDebounce(search, 300);
   const { data: products = [], isPending, isError, refetch } = useProducts();
 
   const stockMutation = useUpdateStock();
@@ -36,8 +36,9 @@ function Inventory() {
   }, [products]);
 
   // Search and filter
+  // Search and filter
   const filteredProducts = useMemo(() => {
-    const text = search.trim().toLowerCase();
+    const text = debouncedSearch.trim().toLowerCase();
 
     return products.filter((product) => {
       const matchesSearch =
@@ -52,7 +53,7 @@ function Inventory() {
 
       return matchesSearch && matchesStatus;
     });
-  }, [products, search, status]);
+  }, [products, debouncedSearch, status]);
 
   const { currentPage, setCurrentPage, totalPages, paginatedItems } =
     usePagination(filteredProducts, 10);
