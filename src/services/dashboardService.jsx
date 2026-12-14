@@ -11,14 +11,13 @@ import {
 import { db } from "../config/firebase";
 import { PAYMENT_METHODS } from "../utils/paymentMethods";
 import { PAYMENT_STATUS } from "../utils/paymentStatus";
-import { getAllPayments } from "./paymentService";
 import { calculatePaymentStats } from "../utils/calculatePaymentStats";
 
 const NON_UPI_PAYMENT_METHODS = PAYMENT_METHODS.filter(
   ({ value }) => value !== "UPI",
 ).map(({ value }) => value);
 
-export async function getDashboardStats() {
+export async function getDashboardStats(fetchPayments) {
   const products = collection(db, "products");
   const orders = collection(db, "orders");
   const users = collection(db, "users");
@@ -69,7 +68,7 @@ export async function getDashboardStats() {
     ),
 
     // Payment records
-    getAllPayments(),
+    fetchPayments(),
   ]);
 
   // Calculate non-UPI revenue in paise
