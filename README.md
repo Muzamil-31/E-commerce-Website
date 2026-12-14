@@ -41,42 +41,42 @@ The project demonstrates a full shopping workflow: customers can browse products
 
 ### Implementation status and limitations
 
-| Area | Status |
-|---|---|
-| Email/password and Google sign-in, password reset | Implemented; Firebase providers and authorized domains must be configured |
-| Product browsing, search, filters, sorting, cart, wishlist | Implemented; cart and wishlist persistence is browser-local |
-| Checkout and order creation | Implemented |
-| UPI QR, reference submission, and admin verification | Implemented as a manual workflow; no bank or payment-gateway integration |
-| Product reviews | Implemented with delivered-order eligibility and admin moderation |
-| Admin catalog, inventory, order, customer, review, and payment screens | Implemented, subject to valid Firebase data and permissions |
-| Cash on Delivery | COD orders become Paid atomically when an administrator marks them Delivered; no payment gateway is integrated |
-| Bank Account Transfer | Not offered for new orders; order creation rejects this method |
-| Firestore Security Rules | Not included in this repository; configure and test rules in Firebase. Their deployed state is not independently verified here |
-| Automated tests | Six catalog-query and five payment-cache tests run with Node's built-in test runner; there is no project-wide end-to-end suite |
-| Hosting/deployment configuration | `vercel.json` provides SPA routing; no deployment workflow or production URL is included |
-| Product migration utility | A DummyJSON import helper is retained for maintenance but is not connected to the UI or an npm command; it is not a supported production migration workflow |
-| Currency consistency | UPI is configured for INR and the shared price formatter displays INR, but the admin product form labels its price input with `$`; confirm product data uses the intended currency |
+| Area                                                                   | Status                                                                                                                                                                             |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Email/password and Google sign-in, password reset                      | Implemented; Firebase providers and authorized domains must be configured                                                                                                          |
+| Product browsing, search, filters, sorting, cart, wishlist             | Implemented; cart and wishlist persistence is browser-local                                                                                                                        |
+| Checkout and order creation                                            | Implemented                                                                                                                                                                        |
+| UPI QR, reference submission, and admin verification                   | Implemented as a manual workflow; no bank or payment-gateway integration                                                                                                           |
+| Product reviews                                                        | Implemented with delivered-order eligibility and admin moderation                                                                                                                  |
+| Admin catalog, inventory, order, customer, review, and payment screens | Implemented, subject to valid Firebase data and permissions                                                                                                                        |
+| Cash on Delivery                                                       | COD orders become Paid atomically when an administrator marks them Delivered; no payment gateway is integrated                                                                     |
+| Bank Account Transfer                                                  | Not offered for new orders; order creation rejects this method                                                                                                                     |
+| Firestore Security Rules                                               | Not included in this repository; configure and test rules in Firebase. Their deployed state is not independently verified here                                                     |
+| Automated tests                                                        | Six catalog-query and five payment-cache tests run with Node's built-in test runner; there is no project-wide end-to-end suite                                                     |
+| Hosting/deployment configuration                                       | `vercel.json` provides SPA routing; no deployment workflow or production URL is included                                                                                           |
+| Product migration utility                                              | A DummyJSON import helper is retained for maintenance but is not connected to the UI or an npm command; it is not a supported production migration workflow                        |
+| Currency consistency                                                   | UPI is configured for INR and the shared price formatter displays INR, but the admin product form labels its price input with `$`; confirm product data uses the intended currency |
 
 ## 2. Technology Stack
 
-| Technology | Use in this project |
-|---|---|
-| React 19 and React DOM | Component-based interface and browser rendering |
-| Vite 8 and `@vitejs/plugin-react` | Development server, React integration, and production bundling |
-| Tailwind CSS 4 | Utility-first styling, loaded through `@tailwindcss/vite` |
-| Redux Toolkit and React Redux | Cart and wishlist state |
-| TanStack Query | Firestore-backed query/mutation lifecycle, caching, refetching, and invalidation |
-| Firebase Authentication | Email/password, Google popup sign-in, sign-out, and password reset |
-| Cloud Firestore | User profiles, products, categories, orders, reviews, payments, and newsletter subscriptions |
-| React Router 7 | Client-side public, authenticated, and admin routes |
-| Formik and Yup | Form state and validation schemas |
-| React Hot Toast | Success and error notifications |
-| React Icons | Interface icons |
-| `qrcode.react` | Rendering a QR code from a generated UPI payment URI |
-| Motion | SVG animation for the shared status indicator |
-| Axios | Used only by the retained DummyJSON product import helper |
-| ESLint | Linting, with JavaScript, React Hooks, and React Refresh configurations |
-| Native browser APIs | `localStorage` for cart/wishlist persistence and Web Crypto for newsletter document IDs |
+| Technology                        | Use in this project                                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| React 19 and React DOM            | Component-based interface and browser rendering                                              |
+| Vite 8 and `@vitejs/plugin-react` | Development server, React integration, and production bundling                               |
+| Tailwind CSS 4                    | Utility-first styling, loaded through `@tailwindcss/vite`                                    |
+| Redux Toolkit and React Redux     | Cart and wishlist state                                                                      |
+| TanStack Query                    | Firestore-backed query/mutation lifecycle, caching, refetching, and invalidation             |
+| Firebase Authentication           | Email/password, Google popup sign-in, sign-out, and password reset                           |
+| Cloud Firestore                   | User profiles, products, categories, orders, reviews, payments, and newsletter subscriptions |
+| React Router 7                    | Client-side public, authenticated, and admin routes                                          |
+| Formik and Yup                    | Form state and validation schemas                                                            |
+| React Hot Toast                   | Success and error notifications                                                              |
+| React Icons                       | Interface icons                                                                              |
+| `qrcode.react`                    | Rendering a QR code from a generated UPI payment URI                                         |
+| Motion                            | SVG animation for the shared status indicator                                                |
+| Axios                             | Used only by the retained DummyJSON product import helper                                    |
+| ESLint                            | Linting, with JavaScript, React Hooks, and React Refresh configurations                      |
+| Native browser APIs               | `localStorage` for cart/wishlist persistence and Web Crypto for newsletter document IDs      |
 
 The application source is JavaScript/JSX; TypeScript is not configured. Firebase Storage and Firebase Analytics are not initialized in the current Firebase configuration.
 
@@ -383,22 +383,22 @@ The tree below highlights the project's main source and configuration files. Gen
 
 ### Directory responsibilities
 
-| Directory | Purpose |
-|---|---|
-| `src/components/` | Shared storefront, checkout, product, order, and home-page UI |
-| `src/admin/` | Administrator layouts, pages, components, and admin-specific hooks |
-| `src/pages/` | Customer pages; `pages/admin/ManagePayments.jsx` is the payments page |
-| `src/layouts/` | Main storefront layout |
-| `src/hooks/` | Customer-facing custom hooks, including query and Redux hooks |
-| `src/admin/hooks/` | Admin queries and mutations |
-| `src/services/` | Firebase Auth and Firestore reads/writes |
-| `src/utils/` | Formatting, mapping, status, storage, and calculation helpers |
-| `src/config/` | Firebase clients, payment configuration, and collection definitions |
-| `src/routes/` | Route declarations and client-side access guards |
-| `src/redux/` | Redux store, cart/wishlist slices, and browser persistence |
-| `src/context/` | Firebase-authenticated user/profile context |
-| `src/validation/` | Yup schemas for forms and submitted values |
-| `public/` | Static images, favicon, and robots file |
+| Directory          | Purpose                                                               |
+| ------------------ | --------------------------------------------------------------------- |
+| `src/components/`  | Shared storefront, checkout, product, order, and home-page UI         |
+| `src/admin/`       | Administrator layouts, pages, components, and admin-specific hooks    |
+| `src/pages/`       | Customer pages; `pages/admin/ManagePayments.jsx` is the payments page |
+| `src/layouts/`     | Main storefront layout                                                |
+| `src/hooks/`       | Customer-facing custom hooks, including query and Redux hooks         |
+| `src/admin/hooks/` | Admin queries and mutations                                           |
+| `src/services/`    | Firebase Auth and Firestore reads/writes                              |
+| `src/utils/`       | Formatting, mapping, status, storage, and calculation helpers         |
+| `src/config/`      | Firebase clients, payment configuration, and collection definitions   |
+| `src/routes/`      | Route declarations and client-side access guards                      |
+| `src/redux/`       | Redux store, cart/wishlist slices, and browser persistence            |
+| `src/context/`     | Firebase-authenticated user/profile context                           |
+| `src/validation/`  | Yup schemas for forms and submitted values                            |
+| `public/`          | Static images, favicon, and robots file                               |
 
 ## 5. Project Architecture
 
@@ -427,35 +427,35 @@ The code separates UI, state/query behavior, data access, and utility/validation
 
 All page components are loaded with `React.lazy` under a `Suspense` fallback. Access levels below describe the route guards in the client; Firestore authorization still depends on Firestore Security Rules.
 
-| Route | Page component | Purpose | Access |
-|---|---|---|---|
-| `/` | `Home` | Storefront landing page | Public |
-| `/products` | `Products` | Product catalog | Public |
-| `/products/:id` | `ProductDetails` | Product information and reviews | Public |
-| `/cart` | `Cart` | Shopping cart | Public |
-| `/wishlist` | `Wishlist` | Saved products | Public |
-| `/login` | `Login` | Sign in | Public |
-| `/register` | `Register` | Create account | Public |
-| `/forgot-password` | `ForgotPassword` | Request password reset | Public |
-| `/reset-password` | `ResetPassword` | Complete password reset from an email link | Public |
-| `/checkout` | `Checkout` | Shipping details and order placement | Signed-in user |
-| `/payment/:orderId` | `Payment` | UPI QR, reference submission, and status | Signed-in user |
-| `/profile` | `Profile` | View account details and log out | Signed-in user |
-| `/orders` | `MyOrders` | Customer order history | Signed-in user |
-| `/orders/:id` | `MyOrderDetails` | Customer order details and tracking | Signed-in user |
-| `/admin` | `Dashboard` | Admin overview | Admin |
-| `/admin/products` | `ManageProducts` | Product listing and management | Admin |
-| `/admin/products/add` | `AddProduct` | Create product | Admin |
-| `/admin/products/edit/:id` | `EditProduct` | Edit product | Admin |
-| `/admin/categories` | `ManageCategories` | Category management | Admin |
-| `/admin/inventory` | `Inventory` | Stock overview and adjustments | Admin |
-| `/admin/orders` | `ManageOrders` | Order listing and status management | Admin |
-| `/admin/orders/:id` | `OrderDetails` | Order, customer, shipping, and payment details | Admin |
-| `/admin/payments` | `ManagePayments` | Payment listing and UPI verification | Admin |
-| `/admin/customers` | `ManageCustomers` | Customer list | Admin |
-| `/admin/customers/:id` | `CustomerDetails` | Customer information and orders | Admin |
-| `/admin/reviews` | `ManageReviews` | Review moderation | Admin |
-| `*` | `NotFound` | Storefront fallback for unmatched paths | Public fallback |
+| Route                      | Page component     | Purpose                                        | Access          |
+| -------------------------- | ------------------ | ---------------------------------------------- | --------------- |
+| `/`                        | `Home`             | Storefront landing page                        | Public          |
+| `/products`                | `Products`         | Product catalog                                | Public          |
+| `/products/:id`            | `ProductDetails`   | Product information and reviews                | Public          |
+| `/cart`                    | `Cart`             | Shopping cart                                  | Public          |
+| `/wishlist`                | `Wishlist`         | Saved products                                 | Public          |
+| `/login`                   | `Login`            | Sign in                                        | Public          |
+| `/register`                | `Register`         | Create account                                 | Public          |
+| `/forgot-password`         | `ForgotPassword`   | Request password reset                         | Public          |
+| `/reset-password`          | `ResetPassword`    | Complete password reset from an email link     | Public          |
+| `/checkout`                | `Checkout`         | Shipping details and order placement           | Signed-in user  |
+| `/payment/:orderId`        | `Payment`          | UPI QR, reference submission, and status       | Signed-in user  |
+| `/profile`                 | `Profile`          | View account details and log out               | Signed-in user  |
+| `/orders`                  | `MyOrders`         | Customer order history                         | Signed-in user  |
+| `/orders/:id`              | `MyOrderDetails`   | Customer order details and tracking            | Signed-in user  |
+| `/admin`                   | `Dashboard`        | Admin overview                                 | Admin           |
+| `/admin/products`          | `ManageProducts`   | Product listing and management                 | Admin           |
+| `/admin/products/add`      | `AddProduct`       | Create product                                 | Admin           |
+| `/admin/products/edit/:id` | `EditProduct`      | Edit product                                   | Admin           |
+| `/admin/categories`        | `ManageCategories` | Category management                            | Admin           |
+| `/admin/inventory`         | `Inventory`        | Stock overview and adjustments                 | Admin           |
+| `/admin/orders`            | `ManageOrders`     | Order listing and status management            | Admin           |
+| `/admin/orders/:id`        | `OrderDetails`     | Order, customer, shipping, and payment details | Admin           |
+| `/admin/payments`          | `ManagePayments`   | Payment listing and UPI verification           | Admin           |
+| `/admin/customers`         | `ManageCustomers`  | Customer list                                  | Admin           |
+| `/admin/customers/:id`     | `CustomerDetails`  | Customer information and orders                | Admin           |
+| `/admin/reviews`           | `ManageReviews`    | Review moderation                              | Admin           |
+| `*`                        | `NotFound`         | Storefront fallback for unmatched paths        | Public fallback |
 
 ## 7. Firebase Integration
 
@@ -480,17 +480,17 @@ No Firestore Security Rules or index configuration file is present in the reposi
 
 Add the following composite indexes if they are not already present. The catalog query uses explicit document-ID ordering for deterministic cursors; filtered sum aggregations also need indexes containing both the filter and summed fields. Homepage highlight queries rely on automatic single-field indexes and do not require additional composites.
 
-| Collection | Fields (in order) | Query |
-|---|---|---|
-| `products` | `price` DESC, `__name__` ASC | Unfiltered price-high catalog pages |
-| `products` | `category` ASC, `price` ASC, `__name__` ASC | Category/collection catalog sorted by price low-to-high, including a maximum-price filter |
-| `products` | `category` ASC, `price` DESC, `__name__` ASC | Category/collection catalog sorted by price high-to-low, including a maximum-price filter |
-| `users` | `role` ASC, `createdAt` DESC | Paginated customer management list |
-| `orders` | `userId` ASC, `createdAt` DESC | Paginated order history for a customer |
-| `orders` | `paymentStatus` ASC, `paymentMethod` ASC, `total` ASC, `__name__` ASC | Dashboard revenue from paid non-UPI orders |
-| `orders` | `paymentStatus` ASC, `total` ASC, `__name__` ASC | Customer-stat paid-order revenue sum |
-| `orders` | `userId` ASC, `paymentStatus` ASC, `total` ASC, `__name__` ASC | Paid revenue sum for one customer |
-| `reviews` | `productId` ASC, `status` ASC | Approved reviews for the currently displayed products |
+| Collection | Fields (in order)                                                     | Query                                                                                     |
+| ---------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `products` | `price` DESC, `__name__` ASC                                          | Unfiltered price-high catalog pages                                                       |
+| `products` | `category` ASC, `price` ASC, `__name__` ASC                           | Category/collection catalog sorted by price low-to-high, including a maximum-price filter |
+| `products` | `category` ASC, `price` DESC, `__name__` ASC                          | Category/collection catalog sorted by price high-to-low, including a maximum-price filter |
+| `users`    | `role` ASC, `createdAt` DESC                                          | Paginated customer management list                                                        |
+| `orders`   | `userId` ASC, `createdAt` DESC                                        | Paginated order history for a customer                                                    |
+| `orders`   | `paymentStatus` ASC, `paymentMethod` ASC, `total` ASC, `__name__` ASC | Dashboard revenue from paid non-UPI orders                                                |
+| `orders`   | `paymentStatus` ASC, `total` ASC, `__name__` ASC                      | Customer-stat paid-order revenue sum                                                      |
+| `orders`   | `userId` ASC, `paymentStatus` ASC, `total` ASC, `__name__` ASC        | Paid revenue sum for one customer                                                         |
+| `reviews`  | `productId` ASC, `status` ASC                                         | Approved reviews for the currently displayed products                                     |
 
 Firestore may supply a create-index link when a query is first run. Confirm the generated index field order and directions match the deployed query before relying on it.
 
@@ -509,16 +509,16 @@ Firestore may supply a create-index link when a query is first run. Confirm the 
 
 The application does not define Firestore schema files or TypeScript types. The table summarizes fields read or written in the current service code; optional/imported product fields may vary. Firestore timestamps are written using `serverTimestamp()` unless otherwise noted.
 
-| Collection | Document ID | Purpose and observed fields |
-|---|---|---|
-| `users` | Firebase Auth UID | Profile: `uid` (string), `fullName` (string), `email` (string), `role` (`customer` or `admin`), `createdAt` (timestamp). New profiles default to `customer`. |
-| `products` | Firestore-generated ID for admin-created products; imported IDs may be strings from the migration utility | Catalog item fields include `title`, `description`, `brand`, `category`, `thumbnail`, `shippingInformation`, `warrantyInformation`, and `returnPolicy` (strings); `images` (string array); `price`, `stock`, `discountPercentage`, and `rating` (numbers); `reviews` (array in newly created products); and timestamps. The app formatter displays INR, though the admin form labels price with `$`. Imported products may include additional source fields. |
-| `categories` | Category slug | `name`, `slug`, optional `image` URL (strings), `createdAt`, and optional `updatedAt` (timestamps). Products reference a category by its value/slug. |
-| `orders` | Firestore-generated ID | `userId` (string referencing `users/{uid}`); `customer` (nested name/email/phone/address/city/state/pincode strings); `products` (array of order-time snapshots with `productId`, `title`, `thumbnail` strings, `price` number, and `quantity` integer); `total` (number, displayed as INR); `paymentMethod`, `paymentStatus`, and fulfillment `status` (strings); and timestamps. Payment status values include `Pending`, `Verification Pending`, `Paid`, `Not Received`, and `Refunded`; fulfillment status values include `Placed`, `Confirmed`, `Processing`, `Shipped`, `Delivered`, and `Cancelled`. Product IDs refer to `products` documents, while item values are snapshots. |
-| `reviews` | `${productId}_${userId}` | `productId`, `userId`, `orderId`, `reviewerName`, and `comment` (strings); `orderItemIndex` (integer) and `rating` (number); `status` (`Pending`, `Approved`, or `Rejected`); and timestamps. References the reviewed product, author, and eligible delivered order. |
-| `payments` | Associated order ID | UPI payment record: `orderId`, `userId`, `paymentMethod` (`UPI`), `currency` (`INR`), `transactionReference`, `paymentStatus`, `verificationMethod`, `verifiedBy`, and `adminNote` (strings, with some initially null); `expectedAmount` and `receivedAmount` (integer paise; received amount may be null); `verifiedAt` (timestamp or null); and `createdAt`/`updatedAt` timestamps. |
-| `verifiedTransactions` | Uppercase normalized transaction reference | Duplicate-verification reservation containing `orderId`, `userId`, `transactionReference`, and `currency` (strings); `receivedAmount` (integer paise); `verifiedBy` (string); and `verifiedAt` (timestamp). |
-| `newsletter` | SHA-256 digest of normalized email | Subscription data: `email` (string), `consent` (boolean), `status` (`subscribed` string), and `createdAt` (timestamp). The email itself remains stored in the document. |
+| Collection             | Document ID                                                                                               | Purpose and observed fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`                | Firebase Auth UID                                                                                         | Profile: `uid` (string), `fullName` (string), `email` (string), `role` (`customer` or `admin`), `createdAt` (timestamp). New profiles default to `customer`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `products`             | Firestore-generated ID for admin-created products; imported IDs may be strings from the migration utility | Catalog item fields include `title`, `description`, `brand`, `category`, `thumbnail`, `shippingInformation`, `warrantyInformation`, and `returnPolicy` (strings); `images` (string array); `price`, `stock`, `discountPercentage`, and `rating` (numbers); `reviews` (array in newly created products); and timestamps. The app formatter displays INR, though the admin form labels price with `$`. Imported products may include additional source fields.                                                                                                                                                                                                                            |
+| `categories`           | Category slug                                                                                             | `name`, `slug`, optional `image` URL (strings), `createdAt`, and optional `updatedAt` (timestamps). Products reference a category by its value/slug.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `orders`               | Firestore-generated ID                                                                                    | `userId` (string referencing `users/{uid}`); `customer` (nested name/email/phone/address/city/state/pincode strings); `products` (array of order-time snapshots with `productId`, `title`, `thumbnail` strings, `price` number, and `quantity` integer); `total` (number, displayed as INR); `paymentMethod`, `paymentStatus`, and fulfillment `status` (strings); and timestamps. Payment status values include `Pending`, `Verification Pending`, `Paid`, `Not Received`, and `Refunded`; fulfillment status values include `Placed`, `Confirmed`, `Processing`, `Shipped`, `Delivered`, and `Cancelled`. Product IDs refer to `products` documents, while item values are snapshots. |
+| `reviews`              | `${productId}_${userId}`                                                                                  | `productId`, `userId`, `orderId`, `reviewerName`, and `comment` (strings); `orderItemIndex` (integer) and `rating` (number); `status` (`Pending`, `Approved`, or `Rejected`); and timestamps. References the reviewed product, author, and eligible delivered order.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `payments`             | Associated order ID                                                                                       | UPI payment record: `orderId`, `userId`, `paymentMethod` (`UPI`), `currency` (`INR`), `transactionReference`, `paymentStatus`, `verificationMethod`, `verifiedBy`, and `adminNote` (strings, with some initially null); `expectedAmount` and `receivedAmount` (integer paise; received amount may be null); `verifiedAt` (timestamp or null); and `createdAt`/`updatedAt` timestamps.                                                                                                                                                                                                                                                                                                   |
+| `verifiedTransactions` | Uppercase normalized transaction reference                                                                | Duplicate-verification reservation containing `orderId`, `userId`, `transactionReference`, and `currency` (strings); `receivedAmount` (integer paise); `verifiedBy` (string); and `verifiedAt` (timestamp).                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `newsletter`           | SHA-256 digest of normalized email                                                                        | Subscription data: `email` (string), `consent` (boolean), `status` (`subscribed` string), and `createdAt` (timestamp). The email itself remains stored in the document.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Relationships
 
@@ -593,13 +593,13 @@ Vite prints the local development URL after startup.
 
 ### Available npm scripts
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Start the Vite development server |
-| `npm run lint` | Run ESLint |
-| `npm run build` | Create the production bundle in `dist/` |
-| `npm test` | Run all tests discovered by Node's built-in test runner |
-| `npm run preview` | Serve the production bundle locally for inspection |
+| Command           | Purpose                                                 |
+| ----------------- | ------------------------------------------------------- |
+| `npm run dev`     | Start the Vite development server                       |
+| `npm run lint`    | Run ESLint                                              |
+| `npm run build`   | Create the production bundle in `dist/`                 |
+| `npm test`        | Run all tests discovered by Node's built-in test runner |
+| `npm run preview` | Serve the production bundle locally for inspection      |
 
 ### Product migration status
 
@@ -629,20 +629,20 @@ VITE_UPI_ID=your_merchant_upi_id
 VITE_UPI_NAME=your_merchant_display_name
 
 # Optional field referenced by firebase.jsx; Analytics is not initialized.
-VITE_FIREBASE_MEASURMENT_ID=your_optional_measurement_id
+VITE_FIREBASE_MEASUREMENT_ID=your_optional_measurement_id
 ```
 
-| Variable | Purpose |
-|---|---|
-| `VITE_FIREBASE_API_KEY` | Firebase web-app configuration used to initialize the Firebase client |
-| `VITE_FIREBASE_AUTH_DOMAIN` | Firebase Authentication domain |
-| `VITE_FIREBASE_PROJECT_ID` | Firebase project identifier |
-| `VITE_FIREBASE_STORAGE_BUCKET` | Firebase web-app configuration field; Storage is not initialized by this project |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | Firebase web-app configuration field |
-| `VITE_FIREBASE_APP_ID` | Firebase web-app identifier |
-| `VITE_UPI_ID` | UPI recipient encoded into the payment URI |
-| `VITE_UPI_NAME` | Recipient display name encoded into the payment URI and displayed on the page |
-| `VITE_FIREBASE_MEASURMENT_ID` | Optional legacy configuration value read by `firebase.jsx`; the key is spelled `MEASURMENT` in the current source. Analytics is not initialized. |
+| Variable                            | Purpose                                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_FIREBASE_API_KEY`             | Firebase web-app configuration used to initialize the Firebase client                                                                            |
+| `VITE_FIREBASE_AUTH_DOMAIN`         | Firebase Authentication domain                                                                                                                   |
+| `VITE_FIREBASE_PROJECT_ID`          | Firebase project identifier                                                                                                                      |
+| `VITE_FIREBASE_STORAGE_BUCKET`      | Firebase web-app configuration field; Storage is not initialized by this project                                                                 |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | Firebase web-app configuration field                                                                                                             |
+| `VITE_FIREBASE_APP_ID`              | Firebase web-app identifier                                                                                                                      |
+| `VITE_UPI_ID`                       | UPI recipient encoded into the payment URI                                                                                                       |
+| `VITE_UPI_NAME`                     | Recipient display name encoded into the payment URI and displayed on the page                                                                    |
+| `VITE_FIREBASE_MEASUREMENT_ID`      | Optional legacy configuration value read by `firebase.jsx`; the key is spelled `MEASURMENT` in the current source. Analytics is not initialized. |
 
 Vite embeds variables prefixed with `VITE_` into client-side code. Firebase web configuration and the UPI recipient are therefore not server-side secrets. Never put service-account keys, private credentials, passwords, or other server secrets in these variables.
 
