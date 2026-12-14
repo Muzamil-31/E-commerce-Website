@@ -26,7 +26,7 @@ function ManageCustomers() {
   // Paginated customers
   const {
     data: customersData,
-    isPending,
+    isLoading,
     isError,
     isFetching,
     currentPage: customerPage,
@@ -37,7 +37,7 @@ function ManageCustomers() {
   // Full customer list for searching
   const {
     data: allCustomersData,
-    isPending: allCustomersPending,
+    isLoading: allCustomersLoading,
     isError: allCustomersError,
     isFetching: allCustomersFetching,
     refetch: refetchAllCustomers,
@@ -51,7 +51,7 @@ function ManageCustomers() {
   } = useCustomerStats();
 
   // Active query states
-  const isResultsLoading = hasSearch ? allCustomersPending : isPending;
+  const isResultsLoading = hasSearch ? allCustomersLoading : isLoading;
 
   const isResultsError = hasSearch ? allCustomersError : isError;
 
@@ -237,15 +237,15 @@ function ManageCustomers() {
 
       {/* Customer results */}
       <div aria-busy={isResultsFetching}>
-        {isResultsLoading ? (
-          <div className="py-10">
-            <Loader />
-          </div>
-        ) : isResultsError ? (
+        {isResultsError ? (
           <ErrorMessage
             message="Failed to load customers."
             onRetry={handleRefresh}
           />
+        ) : isResultsLoading ? (
+          <div className="py-10">
+            <Loader />
+          </div>
         ) : (
           <>
             {/* Results count */}

@@ -152,14 +152,16 @@ export function useCustomers(enabled = true) {
 
     const countResult = await refetchCount();
 
-    if (countResult.data === undefined) return countResult;
+    if (countResult.isError || countResult.data === undefined) {
+      return countResult;
+    }
 
     const refreshedPage = Math.min(
       requestedPage,
       Math.max(1, Math.ceil(countResult.data / PAGE_SIZE)),
     );
 
-    return queryClient.fetchQuery({
+    const pageRequest = queryClient.fetchQuery({
       queryKey: customerPageQueryKey(refreshedPage),
       queryFn: () =>
         countResult.data === 0
@@ -168,6 +170,9 @@ export function useCustomers(enabled = true) {
       staleTime: 60 * 1000,
       gcTime: 10 * 60 * 1000,
     });
+
+    // The page observer exposes fetch failures to the retry UI.
+    return pageRequest.catch((error) => ({ isError: true, error }));
   }, [
     customerPageQueryKey,
     fetchCustomerPage,
@@ -186,6 +191,7 @@ export function useCustomers(enabled = true) {
           total: countQuery.data ?? 0,
         }
       : undefined,
+    isLoading: countQuery.isLoading || pageQuery.isLoading,
     isPending: countQuery.isPending || pageQuery.isPending,
     isError: countQuery.isError || pageQuery.isError,
     isFetching: countQuery.isFetching || pageQuery.isFetching,

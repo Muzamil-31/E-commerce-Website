@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { QueryClient } from "@tanstack/react-query";
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 
 const state = {
+  React,
+  QueryObserver,
   auth: null,
   datasets: new Map(),
   page: "1",
@@ -20,6 +24,7 @@ const state = {
 globalThis.__customerPaginationTest = state;
 
 const mockIds = new Map([
+  ["../components/customers/CustomerTable", "\0customer-table"],
   ["react", "\0customer-pagination-react"],
   ["@tanstack/react-query", "\0customer-pagination-query"],
   ["react-router-dom", "\0customer-pagination-router"],
@@ -34,8 +39,12 @@ const testPlugin = {
     return mockIds.get(id);
   },
   load(id) {
+    if (id === "\0customer-table") return "export default () => null";
     if (id === "\0customer-pagination-react") {
-      return "export const useCallback = (callback) => callback;";
+      return `
+        export const { useState, useMemo, useEffect } = globalThis.__customerPaginationTest.React;
+        export const useCallback = (callback) => callback;
+      `;
     }
 
     if (id === "\0customer-pagination-query") {
@@ -46,20 +55,8 @@ const testPlugin = {
         }
         export function useQuery(options) {
           state.queryOptions.push(options);
-          const queryState = state.queryClient.getQueryState(options.queryKey);
-          return {
-            data: state.queryClient.getQueryData(options.queryKey),
-            isPending: Boolean(options.enabled && !queryState?.dataUpdatedAt),
-            isError: queryState?.status === "error",
-            isFetching: false,
-            error: queryState?.error ?? null,
-            refetch: async () => ({
-              data: await state.queryClient.fetchQuery({
-                ...options,
-                staleTime: 0,
-              }),
-            }),
-          };
+          const observer = new state.QueryObserver(state.queryClient, options);
+          return observer.getCurrentResult();
         }
       `;
     }
@@ -80,6 +77,7 @@ const testPlugin = {
         }
         export async function getCustomerCount() {
           state.serviceCalls.counts.push(state.auth.user.uid);
+          if (state.countError) throw state.countError;
           return dataset().length;
         }
         export async function getCustomerCursor({ lastDoc = null, pageSize }) {
@@ -104,6 +102,7 @@ const testPlugin = {
             userId: state.auth.user.uid,
             start,
           });
+          if (state.pageError) throw state.pageError;
           return {
             customers: page,
             lastDoc: page.length === pageSize
@@ -139,7 +138,7 @@ const vite = await createServer({
   configFile: false,
   root: fileURLToPath(new URL("../../../", import.meta.url)),
   plugins: [testPlugin],
-  ssr: { noExternal: ["react", "@tanstack/react-query", "react-router-dom"] },
+  ssr: { external: ["react/jsx-dev-runtime", "react/jsx-runtime"], noExternal: [/^react$/, "@tanstack/react-query", "react-router-dom"] },
   server: { middlewareMode: true },
   appType: "custom",
   logLevel: "silent",
@@ -147,6 +146,9 @@ const vite = await createServer({
 
 const { useCustomers } = await vite.ssrLoadModule(
   "/src/admin/hooks/useCustomers.jsx",
+);
+const { default: ManageCustomers } = await vite.ssrLoadModule(
+  "/src/admin/pages/ManageCustomers.jsx",
 );
 const { clearPrivateUserCache } = await vite.ssrLoadModule(
   "/src/utils/privateQueryCache.jsx",
@@ -165,6 +167,8 @@ function makeCustomers(count, userId) {
 }
 
 function setup({ datasets, userId = "admin-a", page = "1" }) {
+  state.countError = null;
+  state.pageError = null;
   state.queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -321,6 +325,7 @@ test("manual refresh invalidates count, pages, and cursors before refetching", a
   state.datasets.set("admin-a", makeCustomers(12, "admin-a"));
 
   const refreshed = await result.refetch();
+  assert.equal(renderCustomers(3).currentPage, 2);
 
   assert.deepEqual(
     refreshed.customers.map((customer) => customer.id),
@@ -380,4 +385,98 @@ test("private customer cache cleanup removes only the requested admin entries", 
   for (const key of privateKeys("admin-b")) {
     assert.deepEqual(queryClient.getQueryData(key), { owner: "admin-b" });
   }
+});
+
+function startScenario(t) {
+  const client = setup({ datasets: { "admin-a": 25 } });
+  t.after(() => client.clear());
+  return client;
+}
+
+function assertRetryVisible() {
+  const html = renderToStaticMarkup(React.createElement(ManageCustomers));
+  assert.match(html, /Failed to load customers/);
+  assert.match(html, /Try Again/);
+}
+
+async function failCount(client, code, page = 2) {
+  renderCustomers(page);
+  state.countError = Object.assign(new Error(code), { code });
+  await assert.rejects(client.fetchQuery(state.queryOptions[0]), { code });
+  return renderCustomers(page);
+}
+
+for (const code of ["permission-denied", "resource-exhausted"]) {
+  test("page two shows retry when count fails with " + code, async (t) => {
+    const result = await failCount(startScenario(t), code);
+    assert.equal(result.error.code, code);
+    assert.equal(result.isLoading, false);
+    assert.equal(result.isFetching, false);
+    assertRetryVisible();
+    assert.equal(state.serviceCalls.pages.length, 0);
+  });
+}
+
+test("disabled second page is pending and idle until the count loads", (t) => {
+  startScenario(t);
+  const result = renderCustomers(2);
+  assert.equal(state.queryOptions[1].enabled, false);
+  assert.equal(result.isPending, true);
+  assert.equal(result.fetchStatus, "idle");
+  assert.equal(result.isLoading, false);
+});
+
+test("another count failure keeps retry available without fetching a page", async (t) => {
+  const result = await failCount(startScenario(t), "permission-denied");
+  await result.refetch();
+  assert.equal(state.serviceCalls.counts.length, 2);
+  assert.equal(state.serviceCalls.cursors.length, 0);
+  assert.equal(state.serviceCalls.pages.length, 0);
+  assertRetryVisible();
+});
+
+test("successful retry after count failure loads the requested page", async (t) => {
+  const result = await failCount(startScenario(t), "resource-exhausted");
+  state.countError = null;
+  await result.refetch();
+  const recovered = renderCustomers(2);
+  assert.equal(recovered.isError, false);
+  assert.equal(recovered.data.customers[0].id, "admin-a-customer-11");
+});
+
+test("page one count error takes priority over an active page load", async (t) => {
+  const client = startScenario(t);
+  await failCount(client, "permission-denied", 1);
+  const request = client.fetchQuery(state.queryOptions[1]);
+  const result = renderCustomers(1);
+  assert.equal(result.isLoading, true);
+  assert.equal(result.isError, true);
+  assertRetryVisible();
+  await request;
+});
+
+test("failed count refresh retains cached rows without fetching from stale count", async (t) => {
+  startScenario(t);
+  const previous = await loadCustomers(2);
+  state.countError = new Error("count unavailable");
+  await previous.refetch();
+  const result = renderCustomers(2);
+  assert.equal(result.isError, true);
+  assert.deepEqual(result.data, previous.data);
+  assert.equal(state.serviceCalls.pages.length, 1);
+  assert.equal(state.serviceCalls.cursors.length, 1);
+  assertRetryVisible();
+});
+
+test("page failure after count success resolves refresh and exposes retry", async (t) => {
+  startScenario(t);
+  state.pageError = new Error("page unavailable");
+  await renderCustomers(2).refetch();
+  const result = renderCustomers(2);
+  assert.equal(result.hasCount, true);
+  assert.equal(result.error, state.pageError);
+  assertRetryVisible();
+  state.pageError = null;
+  await result.refetch();
+  assert.equal(renderCustomers(2).isError, false);
 });
