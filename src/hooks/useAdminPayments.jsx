@@ -63,6 +63,12 @@ export function useVerifyPayment() {
       if (action === "received") {
         invalidations.push(
           queryClient.invalidateQueries({
+            queryKey: ["admin-customers", user?.uid],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: ["admin-customer", user?.uid],
+          }),
+          queryClient.invalidateQueries({
             queryKey: ["admin-customer-stats", user?.uid],
           }),
         );

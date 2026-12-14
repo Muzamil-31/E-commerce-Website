@@ -1,7 +1,10 @@
 const adminQueryKeys = new Set([
   "admin-dashboard",
   "admin-customers",
+  "admin-customer-cursors",
+  "admin-customer-count",
   "admin-customer",
+  "admin-customer-stats",
   "admin-orders",
   "admin-order",
 ]);

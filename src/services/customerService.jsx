@@ -70,72 +70,57 @@ async function addOrderStatsToCustomers(customerDocs, ordersCollection) {
   });
 }
 
-// Get paginated customers with order statistics
-export async function getCustomers({
-  page = 1,
-  lastDoc = null,
-  pageSize = DEFAULT_PAGE_SIZE,
-} = {}) {
+function getOrderedCustomerQuery() {
   const customersCollection = collection(db, "users");
-  const ordersCollection = collection(db, "orders");
 
-  const requestedPage = normalizePage(page);
-  const validPageSize = normalizePage(pageSize, DEFAULT_PAGE_SIZE);
-
-  const customerQuery = query(
+  return query(
     customersCollection,
     where("role", "==", "customer"),
     orderBy("createdAt", "desc"),
   );
+}
 
-  // Get total customers matching the ordered query
-  const totalSnapshot = await getCountFromServer(customerQuery);
+// Get the customer count for the ordered paginated list
+export async function getCustomerCount() {
+  const totalSnapshot = await getCountFromServer(getOrderedCustomerQuery());
 
-  const total = totalSnapshot.data().count;
-  const totalPages = Math.ceil(total / validPageSize);
+  return totalSnapshot.data().count;
+}
 
-  if (total === 0 || requestedPage > totalPages) {
-    return {
-      customers: [],
-      lastDoc: null,
-      total,
-    };
-  }
-
-  let cursor = requestedPage === 1 ? null : lastDoc;
-
-  // Resolve cursor for direct URL navigation
-  if (!cursor && requestedPage > 1) {
-    for (let cursorPage = 1; cursorPage < requestedPage; cursorPage += 1) {
-      const cursorConstraints = [limit(validPageSize)];
-
-      if (cursor) {
-        cursorConstraints.push(startAfter(cursor));
-      }
-
-      const cursorSnapshot = await getDocsFromServer(
-        query(customerQuery, ...cursorConstraints),
-      );
-
-      // Stop when there are no more pages
-      if (cursorSnapshot.docs.length < validPageSize) {
-        return {
-          customers: [],
-          lastDoc: null,
-          total,
-        };
-      }
-
-      cursor = cursorSnapshot.docs[cursorSnapshot.docs.length - 1];
-    }
-  }
-
-  // Fetch requested page
+// Get only a page cursor without loading order statistics
+export async function getCustomerCursor({
+  lastDoc = null,
+  pageSize = DEFAULT_PAGE_SIZE,
+} = {}) {
+  const validPageSize = normalizePage(pageSize, DEFAULT_PAGE_SIZE);
   const constraints = [limit(validPageSize)];
 
-  if (cursor) {
-    constraints.push(startAfter(cursor));
-  }
+  if (lastDoc) constraints.push(startAfter(lastDoc));
+
+  const customerSnapshot = await getDocsFromServer(
+    query(getOrderedCustomerQuery(), ...constraints),
+  );
+  const customerDocs = customerSnapshot.docs;
+
+  return {
+    lastDoc:
+      customerDocs.length === validPageSize
+        ? customerDocs[customerDocs.length - 1]
+        : null,
+  };
+}
+
+// Get one customer page with order statistics
+export async function getCustomers({
+  lastDoc = null,
+  pageSize = DEFAULT_PAGE_SIZE,
+} = {}) {
+  const customerQuery = getOrderedCustomerQuery();
+  const ordersCollection = collection(db, "orders");
+  const validPageSize = normalizePage(pageSize, DEFAULT_PAGE_SIZE);
+  const constraints = [limit(validPageSize)];
+
+  if (lastDoc) constraints.push(startAfter(lastDoc));
 
   const customerSnap = await getDocsFromServer(
     query(customerQuery, ...constraints),
@@ -147,7 +132,6 @@ export async function getCustomers({
     return {
       customers: [],
       lastDoc: null,
-      total,
     };
   }
 
@@ -158,13 +142,10 @@ export async function getCustomers({
 
   return {
     customers,
-
     lastDoc:
-      requestedPage < totalPages && customerDocs.length === validPageSize
+      customerDocs.length === validPageSize
         ? customerDocs[customerDocs.length - 1]
         : null,
-
-    total,
   };
 }
 

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import {
@@ -29,6 +29,8 @@ function ManageCustomers() {
     isPending,
     isError,
     isFetching,
+    currentPage: customerPage,
+    hasCount,
     refetch,
   } = useCustomers(!hasSearch);
 
@@ -72,7 +74,7 @@ function ManageCustomers() {
   // Validate page number
   const requestedPage = Number(searchParams.get("page") || 1);
 
-  const currentPage =
+  const requestedPageNumber =
     Number.isSafeInteger(requestedPage) && requestedPage > 0
       ? requestedPage
       : 1;
@@ -94,6 +96,34 @@ function ManageCustomers() {
   const resultCount = hasSearch ? filteredCustomers.length : total;
 
   const totalPages = Math.ceil(resultCount / pageSize);
+
+  const currentPage = hasSearch
+    ? Math.min(requestedPageNumber, Math.max(1, totalPages))
+    : customerPage;
+
+  useEffect(() => {
+    const pageCountResolved = hasSearch ? !!allCustomersData : hasCount;
+
+    if (!pageCountResolved || requestedPage === currentPage) return;
+
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+
+        params.set("page", String(currentPage));
+
+        return params;
+      },
+      { replace: true },
+    );
+  }, [
+    allCustomersData,
+    currentPage,
+    hasCount,
+    hasSearch,
+    requestedPage,
+    setSearchParams,
+  ]);
 
   const displayedCustomers = hasSearch
     ? filteredCustomers.slice(
