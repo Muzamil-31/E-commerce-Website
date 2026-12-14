@@ -16,7 +16,6 @@ export function useProductsWithRatings(products = [], { enabled = true } = {}) {
     enabled: enabled && productIds.length > 0,
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    retry: 1,
   });
 
   const reviewsByProduct = useMemo(() => {

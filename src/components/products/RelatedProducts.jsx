@@ -13,7 +13,6 @@ function RelatedProducts({ product }) {
     queryFn: () => getRelatedProducts(product.category, product.id),
     enabled: Boolean(product.category),
     staleTime: 60 * 1000,
-    retry: 1,
   });
 
   if (isError) {

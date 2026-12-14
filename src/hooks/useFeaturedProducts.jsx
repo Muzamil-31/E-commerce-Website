@@ -13,7 +13,6 @@ function useFeaturedProducts(key, queryFn) {
     queryFn: () => queryFn(),
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    retry: 1,
   });
 
   const products = productsQuery.data || [];

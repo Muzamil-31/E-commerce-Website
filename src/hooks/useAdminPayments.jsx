@@ -42,7 +42,7 @@ export function useVerifyPayment() {
     mutationFn: verifyPayment,
 
     onSuccess: async ({ action }) => {
-      await Promise.all([
+      const invalidations = [
         queryClient.invalidateQueries({
           queryKey: ["payments", "admin", user?.uid],
         }),
@@ -58,7 +58,17 @@ export function useVerifyPayment() {
         queryClient.invalidateQueries({
           queryKey: ["admin-dashboard", user?.uid],
         }),
-      ]);
+      ];
+
+      if (action === "received") {
+        invalidations.push(
+          queryClient.invalidateQueries({
+            queryKey: ["admin-customer-stats", user?.uid],
+          }),
+        );
+      }
+
+      await Promise.all(invalidations);
 
       toast.success(
         action === "received"

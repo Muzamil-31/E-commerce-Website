@@ -8,6 +8,7 @@ import {
 } from "../../services/orderService";
 
 import { useAuth } from "../../hooks/useAuth";
+import { PAYMENT_STATUS } from "../../utils/paymentStatus";
 import toast from "react-hot-toast";
 
 // Fetch all orders
@@ -30,7 +31,18 @@ export function useUpdateOrderStatus() {
   return useMutation({
     mutationFn: updateOrderStatus,
 
-    onSuccess: async () => {
+    onSuccess: async (_data, { id, status }) => {
+      const cachedOrder =
+        queryClient.getQueryData(["admin-order", user?.uid, id]) ??
+        queryClient
+          .getQueryData(["admin-orders", user?.uid])
+          ?.find((order) => order.id === id);
+
+      const paymentStatusChangedToPaid =
+        status === "Delivered" &&
+        cachedOrder?.paymentMethod === "Cash on Delivery" &&
+        cachedOrder.paymentStatus !== PAYMENT_STATUS.PAID;
+
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ["admin-orders", user?.uid],
@@ -53,6 +65,13 @@ export function useUpdateOrderStatus() {
         queryClient.invalidateQueries({
           queryKey: ["admin-customer", user?.uid],
         }),
+        ...(paymentStatusChangedToPaid
+          ? [
+              queryClient.invalidateQueries({
+                queryKey: ["admin-customer-stats", user?.uid],
+              }),
+            ]
+          : []),
       ]);
       await queryClient.invalidateQueries({
         queryKey: ["reviews", "eligibility", user?.uid],

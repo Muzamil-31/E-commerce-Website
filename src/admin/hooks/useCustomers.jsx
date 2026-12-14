@@ -59,7 +59,6 @@ export function useAllCustomers(enabled = true) {
 
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
-    retry: 1,
   });
 }
 
@@ -75,7 +74,6 @@ export function useCustomerStats() {
     enabled: !!user && isAdmin,
 
     staleTime: 60 * 1000,
-    retry: 1,
   });
 }
 
@@ -98,6 +96,5 @@ export function useCustomerById(id) {
     enabled: !!user && isAdmin && !!id,
 
     staleTime: 60 * 1000,
-    retry: 1,
   });
 }
