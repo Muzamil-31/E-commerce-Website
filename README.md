@@ -642,7 +642,7 @@ VITE_FIREBASE_MEASUREMENT_ID=your_optional_measurement_id
 | `VITE_FIREBASE_APP_ID`              | Firebase web-app identifier                                                                                                                      |
 | `VITE_UPI_ID`                       | UPI recipient encoded into the payment URI                                                                                                       |
 | `VITE_UPI_NAME`                     | Recipient display name encoded into the payment URI and displayed on the page                                                                    |
-| `VITE_FIREBASE_MEASUREMENT_ID`      | Optional legacy configuration value read by `firebase.jsx`; the key is spelled `MEASURMENT` in the current source. Analytics is not initialized. |
+| `VITE_FIREBASE_MEASUREMENT_ID`      | Optional Firebase configuration value read by `firebase.jsx`; Analytics is not initialized. |
 
 Vite embeds variables prefixed with `VITE_` into client-side code. Firebase web configuration and the UPI recipient are therefore not server-side secrets. Never put service-account keys, private credentials, passwords, or other server secrets in these variables.
 

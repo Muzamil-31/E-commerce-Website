@@ -1,3 +1,5 @@
+import { useLayoutEffect } from "react";
+
 function SEO({
   title,
   description = "Discover electronics, fashion, beauty and lifestyle products at ShopNest.",
@@ -8,12 +10,34 @@ function SEO({
     ? `${title} | ShopNest`
     : "ShopNest | Online Shopping";
 
+  useLayoutEffect(() => {
+    const titleElement = document.head.querySelector("title");
+    const descriptionElement = document.head.querySelector(
+      'meta[name="description"]',
+    );
+
+    if (!titleElement || !descriptionElement) {
+      throw new Error("Default SEO title and description are required.");
+    }
+
+    const previousTitle = titleElement.textContent;
+    const previousDescription = descriptionElement.getAttribute("content");
+
+    titleElement.textContent = pageTitle;
+    descriptionElement.setAttribute("content", description);
+
+    return () => {
+      titleElement.textContent = previousTitle;
+      if (previousDescription === null) {
+        descriptionElement.removeAttribute("content");
+      } else {
+        descriptionElement.setAttribute("content", previousDescription);
+      }
+    };
+  }, [description, pageTitle]);
+
   return (
     <>
-      <title>{pageTitle}</title>
-
-      <meta name="description" content={description} />
-
       <meta
         name="robots"
         content={noIndex ? "noindex, nofollow" : "index, follow"}
