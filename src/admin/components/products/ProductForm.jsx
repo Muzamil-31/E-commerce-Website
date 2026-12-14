@@ -148,7 +148,7 @@ function ProductForm({
             </div>
 
             <FormInput
-              label="Price ($)"
+              label="Price (₹)"
               name="price"
               type="number"
               placeholder="Enter price"
