@@ -7,9 +7,6 @@ import {
   getProductById,
   getProductTotal,
   getMaxProductPrice,
-  getRelatedProducts,
-  getNewArrivalProducts,
-  getExclusiveOfferProducts,
   getTopRatedProducts,
 } from "../services/productService";
 
@@ -87,52 +84,6 @@ export function useCategories() {
 
     staleTime: 10 * 60 * 1000,
     gcTime: 20 * 60 * 1000,
-  });
-}
-
-// Fetch related products
-export function useRelatedProducts(
-  category,
-  excludedProductId,
-  { enabled = true } = {},
-) {
-  return useQuery({
-    queryKey: ["products", "related", category, excludedProductId],
-
-    queryFn: () => getRelatedProducts(category, excludedProductId),
-
-    enabled: enabled && !!category && !!excludedProductId,
-
-    staleTime: 5 * 60 * 1000,
-    gcTime: 15 * 60 * 1000,
-  });
-}
-
-// Fetch new arrivals
-export function useNewArrivalProducts({ limit = 8, enabled = true } = {}) {
-  return useQuery({
-    queryKey: ["products", "new-arrivals", limit],
-
-    queryFn: () => getNewArrivalProducts(limit),
-
-    enabled,
-
-    staleTime: 5 * 60 * 1000,
-    gcTime: 15 * 60 * 1000,
-  });
-}
-
-// Fetch exclusive offers
-export function useExclusiveOfferProducts({ limit = 8, enabled = true } = {}) {
-  return useQuery({
-    queryKey: ["products", "exclusive-offers", limit],
-
-    queryFn: () => getExclusiveOfferProducts(limit),
-
-    enabled,
-
-    staleTime: 5 * 60 * 1000,
-    gcTime: 15 * 60 * 1000,
   });
 }
 

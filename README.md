@@ -2,7 +2,7 @@
 
 ShopNest is a browser-based React e-commerce application with a customer storefront and an administrator dashboard. It uses Firebase Authentication and Cloud Firestore directly through the Firebase JavaScript SDK; it has no project-owned backend server or Cloud Functions.
 
-Customers can browse and search products, manage a locally persisted cart and wishlist, place orders, and submit reviews. Administrators manage catalog, orders, customers, reviews, inventory, and manual UPI verification. COD and bank transfer workflows, Firebase security rules, and hosting configuration are incomplete; see [Implementation status](#implementation-status-and-limitations).
+Customers can browse and search products, manage a locally persisted cart and wishlist, place orders, and submit reviews. Administrators manage catalog, orders, customers, reviews, inventory, and payments. COD delivery updates payment status atomically, UPI payments use manual verification, and Bank Account Transfer is unavailable for new orders. Vercel SPA routing is configured; Firestore Security Rules are not included. See [Implementation status](#implementation-status-and-limitations).
 
 ## Table of Contents
 
@@ -49,10 +49,11 @@ The project demonstrates a full shopping workflow: customers can browse products
 | UPI QR, reference submission, and admin verification | Implemented as a manual workflow; no bank or payment-gateway integration |
 | Product reviews | Implemented with delivered-order eligibility and admin moderation |
 | Admin catalog, inventory, order, customer, review, and payment screens | Implemented, subject to valid Firebase data and permissions |
-| Cash on Delivery and bank transfer | Partially implemented; see [payment limitations](#payment-options-and-limitations) |
-| Firestore Security Rules | Not included in this repository; must be configured and tested in Firebase |
-| Automated tests | Focused catalog-query and filtering tests use Node's built-in test runner; there is no project-wide end-to-end suite |
-| Hosting/deployment configuration | No Firebase Hosting, Vercel, or Netlify configuration is present |
+| Cash on Delivery | COD orders become Paid atomically when an administrator marks them Delivered; no payment gateway is integrated |
+| Bank Account Transfer | Not offered for new orders; order creation rejects this method |
+| Firestore Security Rules | Not included in this repository; configure and test rules in Firebase. Their deployed state is not independently verified here |
+| Automated tests | Six catalog-query and five payment-cache tests run with Node's built-in test runner; there is no project-wide end-to-end suite |
+| Hosting/deployment configuration | `vercel.json` provides SPA routing; no deployment workflow or production URL is included |
 | Product migration utility | A DummyJSON import helper is retained for maintenance but is not connected to the UI or an npm command; it is not a supported production migration workflow |
 | Currency consistency | UPI is configured for INR and the shared price formatter displays INR, but the admin product form labels its price input with `$`; confirm product data uses the intended currency |
 
@@ -107,9 +108,9 @@ The application source is JavaScript/JSX; TypeScript is not configured. Firebase
 
 ### Payment options and limitations
 
-The checkout lists Cash on Delivery, UPI, and Bank Account Transfer. The UPI flow described in [UPI Payment Workflow](#9-upi-payment-workflow) is the implemented verification flow.
+The checkout offers Cash on Delivery and UPI. Bank Account Transfer is not offered for new orders, and `placeOrder` rejects it. The UPI flow described in [UPI Payment Workflow](#9-upi-payment-workflow) is manually verified by an administrator.
 
-Cash on Delivery and Bank Account Transfer should not be treated as complete payment integrations. An older demo-confirmation UI remains for pending UPI and bank-transfer orders, but the service it calls is disabled. The order service also blocks delivery of an unpaid COD order, while the current code does not provide a complete COD collection-to-paid transition. Refunds are not implemented.
+COD orders start with a Pending payment status. When an administrator marks a COD order Delivered, the order status and payment status (Paid) are updated in the same Firestore transaction. This is a delivery-driven status transition, not a payment-gateway integration or a separate cash-collection workflow. No Bank Account Transfer confirmation flow or refund flow is implemented; the legacy direct-confirmation service is disabled.
 
 ## 4. Project Structure
 
@@ -185,6 +186,7 @@ The tree below highlights the project's main source and configuration files. Gen
     │   │   ├── useCategoryMutations.jsx
     │   │   ├── useCustomers.jsx
     │   │   ├── useDashboard.jsx
+    │   │   ├── useDashboard.test.js
     │   │   ├── useInventory.jsx
     │   │   └── useProductMutations.jsx
     │   ├── layouts/AdminLayout.jsx
@@ -459,7 +461,7 @@ All page components are loaded with `React.lazy` under a `Suspense` fallback. Ac
 
 ### Configuration
 
-`src/config/firebase.jsx` initializes the Firebase app, Authentication, and Firestore using Vite environment variables. The unused `src/config/firestoreApi.jsx` helper builds a Firestore REST base URL, but the application currently uses the Firestore SDK directly. The configuration does not initialize Firebase Storage or Analytics.
+`src/config/firebase.jsx` initializes the Firebase app, Authentication, and Firestore using Vite environment variables. The application uses the Firebase JavaScript SDK directly; it does not initialize Firebase Storage or Analytics.
 
 ### Authentication and roles
 
@@ -499,7 +501,9 @@ Firestore may supply a create-index link when a query is first run. Confirm the 
 - Home arrivals query only in-stock products; offers query only products with valid discounts. Both sort the eligible subset in the browser to preserve exact ordering. Top-rated home products still require all approved review documents to rank accurately, but fetch product documents only for ranked candidates, in batches.
 - Related-product sections query at most five same-category products instead of loading the catalog.
 - Dashboard product/customer/order totals and paid order revenue use Firestore count/sum aggregations. It still reads payment documents and pending-order candidates to preserve existing payment verification checks.
-- Customer management still reads customer and order documents across both collections. Its client-side substring search, per-customer order totals/spend, and exact count of distinct purchasing customers cannot all be reproduced by Firestore aggregation queries. Avoiding those reads requires a trusted, maintained summary schema or a behavior change; neither is introduced here.
+- Admin customer-list pagination uses a separate user-scoped count query and Firestore cursors. Cached `lastDoc` cursors support numbered-page navigation, and refresh invalidates the count, page, and cursor caches. Full-list substring search and per-customer order statistics still read the documents needed to preserve their existing behavior.
+- The admin dashboard and Manage Payments page share the user-scoped `["payments", "admin", uid]` query cache. It uses a two-minute stale time and ten-minute cache retention; dashboard refresh and successful payment verification invalidate the relevant data.
+- Customer order-history statistics and pagination retain their existing implementation; no separate lifetime-statistics or server-side order-history optimization is introduced.
 
 ## 8. Firestore Data Model
 
@@ -594,9 +598,8 @@ Vite prints the local development URL after startup.
 | `npm run dev` | Start the Vite development server |
 | `npm run lint` | Run ESLint |
 | `npm run build` | Create the production bundle in `dist/` |
+| `npm test` | Run all tests discovered by Node's built-in test runner |
 | `npm run preview` | Serve the production bundle locally for inspection |
-
-There is no `npm test` script. Run the existing catalog tests with the Node command in [Testing](#16-testing).
 
 ### Product migration status
 
@@ -701,12 +704,12 @@ Before production use, review the Firestore Rules against every collection and o
 
 ## 16. Testing
 
-Focused pure-JavaScript catalog tests run with Node's built-in test runner. There is no project-wide functional or end-to-end test suite. Available checks are:
+The Node test suite contains six catalog-query tests and five payment-cache tests. Run all 11 with `npm test`; there is no project-wide functional or end-to-end test suite. Available checks are:
 
 ```bash
 npm run lint
 npm run build
-node --test src/utils/catalogQuery.test.js
+npm test
 ```
 
 The following is a **recommended manual checklist**, not a report of tests already run:
@@ -720,7 +723,7 @@ The following is a **recommended manual checklist**, not a report of tests alrea
 - [ ] Submit a review only for a delivered purchase; test duplicate review, edit, delete, approval, rejection, and public visibility.
 - [ ] Test UPI QR content and reference validation; test correct and incorrect received amounts, not-received decisions, duplicate verified references, and order/payment status synchronization.
 - [ ] Verify payment statistics exclude unverified, mismatched, non-UPI, and non-paid payments.
-- [ ] Test COD and bank-transfer behaviors explicitly; do not assume those flows are complete.
+- [ ] Verify that marking a COD order Delivered updates its payment status to Paid atomically; verify Bank Account Transfer is unavailable for new orders.
 - [ ] Test admin product/category/stock/order/customer/review/payment screens with appropriate Firestore permissions.
 - [ ] Check responsive layouts at mobile, tablet, and desktop sizes.
 - [ ] Test Firestore Rules directly for unauthenticated, customer, and admin access, including attempts to read or mutate another user's records.
@@ -728,22 +731,22 @@ The following is a **recommended manual checklist**, not a report of tests alrea
 
 ## 17. Deployment
 
-No hosting provider configuration is included. The project produces a static Vite bundle:
+The project produces a static Vite bundle. `vercel.json` rewrites requests to `index.html` for SPA routes; other hosts need an equivalent fallback:
 
 1. Configure production Firebase and UPI values as build-time environment variables in the hosting provider.
 2. Install dependencies and run `npm run build`.
 3. Publish the contents of `dist/` to a static hosting provider.
-4. Configure the host to serve `index.html` for SPA routes such as `/products/:id` and `/admin/orders/:id`.
+4. On Vercel, use the repository's existing SPA rewrite; configure an equivalent `index.html` fallback on other hosts for routes such as `/products/:id` and `/admin/orders/:id`.
 5. Configure Firebase Authentication authorized domains and deploy/test Firestore Security Rules separately.
 
-Do not upload `.env.local` or other local environment files. No Firebase Hosting configuration, deployment workflow, or production URL is supplied in this repository.
+Do not upload `.env.local` or other local environment files. The repository does not include Firebase Hosting configuration, a deployment workflow, or a production URL.
 
 ## 18. Future Enhancements
 
 - Add and test Firestore Security Rules and required indexes in version control.
 - Add trusted server-side authorization for sensitive admin and payment operations.
 - Integrate a payment provider or bank verification API if automatic payment confirmation is required.
-- Complete COD collection/paid status handling and clarify or implement Bank Account Transfer.
+- Clarify or implement Bank Account Transfer if it is required for new orders.
 - Add refund and payment reconciliation workflows if required.
 - Add automated unit, integration, and end-to-end tests, especially for checkout, authorization, and payment transitions.
 - Connect the product migration utility to a controlled workflow if needed; Axios is already declared as a direct dependency.
