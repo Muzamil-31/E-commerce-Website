@@ -4,7 +4,7 @@ import "./StatusMark.css";
 function StatusMark({
   status = "running",
   label = "Loading...",
-  color = "#171717",
+  color = "var(--shopnest-icon, #171717)",
   size = 40,
   strokeWidth = 2,
   fontSize = 16,

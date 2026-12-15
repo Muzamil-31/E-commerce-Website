@@ -9,7 +9,6 @@ function Loader({ message = "Loading..." }) {
       <StatusMark
         status="running"
         label={message}
-        color="#171717"
         size={40}
         strokeWidth={2}
         fontSize={16}

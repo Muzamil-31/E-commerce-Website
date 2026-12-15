@@ -50,13 +50,13 @@ function ProductTable({ products = [], onDelete, isDeleting }) {
               <td className="p-4 capitalize">{product.category}</td>
 
               {/* Price */}
-              <td className="p-4">{formatPrice(product.price)}</td>
+              <td className="p-4 shopnest-price">{formatPrice(product.price)}</td>
 
               {/* Stock */}
               <td className="p-4">{product.stock}</td>
 
               {/* Rating */}
-              <td className="p-4 text-yellow-600">★ {product.rating}</td>
+              <td className="p-4 text-yellow-600 shopnest-rating">★ {product.rating}</td>
 
               {/* Status */}
               <td className="p-4">

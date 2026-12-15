@@ -177,7 +177,7 @@ function ManageCategories() {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-category-title"
-            className="bg-white rounded-xl p-6 w-full max-w-md"
+            className="bg-white shopnest-popup rounded-xl p-6 w-full max-w-md"
           >
             <h2 id="delete-category-title" className="text-xl font-bold">
               Delete Category

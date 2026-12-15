@@ -53,7 +53,7 @@ function VerifyPaymentModal({ payment, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="verify-payment-title"
-        className="bg-white rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6"
+        className="bg-white shopnest-popup rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6"
       >
         {/* Header */}
         <div className="flex items-center justify-between">

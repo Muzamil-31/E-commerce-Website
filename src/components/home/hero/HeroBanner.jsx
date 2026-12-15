@@ -116,9 +116,9 @@ function HeroBanner() {
           <Link
             to={slide.link}
             className="inline-block mt-8
-            bg-white text-black px-8 py-4
+            bg-[#fff] text-[#000] dark:bg-(--shopnest-primary) dark:text-(--shopnest-nav) dark:hover:bg-(--shopnest-icon) px-8 py-4
             rounded-lg font-semibold
-            hover:bg-gray-200 transition"
+            hover:bg-[#e5e7eb] transition"
           >
             Shop Now →
           </Link>
@@ -167,7 +167,7 @@ function HeroBanner() {
                 className={`h-2 rounded-full
                   transition-all duration-500
                   cursor-pointer ${
-                    currentSlide === index ? "w-8 bg-white" : "w-2 bg-white/50"
+                    currentSlide === index ? "w-8 bg-[#fff]" : "w-2 bg-[#fff]/50"
                   }`}
               />
             ))}

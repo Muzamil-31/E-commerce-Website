@@ -11,7 +11,7 @@ function AdminLayout() {
   const { pathname } = useLocation();
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gray-100 dark:bg-(--shopnest-page)">
       <AdminSidebar isOpen={isOpen} onClose={() => setIsOpen(false)} />
 
       <div className="lg:ml-64 min-h-screen">

@@ -181,7 +181,7 @@ function OrderDetails() {
 
                   <td className="p-4">{product.quantity}</td>
 
-                  <td className="p-4">{formatPrice(product.price)}</td>
+                  <td className="p-4 shopnest-price">{formatPrice(product.price)}</td>
 
                   <td className="p-4 font-semibold">
                     {formatPrice(product.price * product.quantity)}
@@ -252,7 +252,7 @@ function OrderDetails() {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="confirm-order-title"
-            className="bg-white rounded-xl p-6 w-full max-w-md"
+            className="bg-white shopnest-popup rounded-xl p-6 w-full max-w-md"
           >
             <h2 id="confirm-order-title" className="text-xl font-bold">
               {selectedStatus === "Cancelled"

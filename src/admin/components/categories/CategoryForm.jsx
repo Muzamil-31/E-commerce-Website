@@ -26,7 +26,7 @@ function CategoryForm({ category, onSubmit, onClose, isPending }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="category-form-title"
-        className="bg-white rounded-xl p-6 w-full max-w-lg"
+        className="bg-white shopnest-popup rounded-xl p-6 w-full max-w-lg"
       >
         <h2 id="category-form-title" className="text-xl font-bold mb-6">
           {category ? "Edit Category" : "Add Category"}

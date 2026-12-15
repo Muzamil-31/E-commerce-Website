@@ -231,7 +231,7 @@ function ManageOrders() {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="order-status-title"
-            className="bg-white rounded-xl
+            className="bg-white shopnest-popup rounded-xl
             p-6 w-full max-w-md"
           >
             <h2 id="order-status-title" className="text-xl font-bold">

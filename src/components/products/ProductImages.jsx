@@ -20,7 +20,7 @@ function ProductImages({ images = [], title }) {
           <button
             key={index}
             onClick={() => setSelectedImage(index)}
-            className={`border-2 rounded-lg p-2 shrink-0 ${
+            className={`border-2 dark:bg-(--shopnest-image) rounded-lg p-2 shrink-0 ${
               selectedImage === index ? "border-black" : "border-gray-200"
             }`}
           >

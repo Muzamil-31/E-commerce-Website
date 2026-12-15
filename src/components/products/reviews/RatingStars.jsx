@@ -20,7 +20,7 @@ function RatingStars({
             className={`text-3xl cursor-pointer transition-transform hover:scale-110 ${
               star <= rating
                 ? "text-yellow-500"
-                : "text-gray-300"
+                : "text-gray-300 shopnest-empty-star"
             }`}
           >
             ★
@@ -32,7 +32,7 @@ function RatingStars({
             className={`text-xl ${
               star <= rating
                 ? "text-yellow-500"
-                : "text-gray-300"
+                : "text-gray-300 shopnest-empty-star"
             }`}
           >
             ★

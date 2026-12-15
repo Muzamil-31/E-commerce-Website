@@ -123,7 +123,7 @@ function ProductCard({
             </div>
 
             {/* Discounted Price */}
-            <p className="text-xl font-bold text-black">
+            <p className="text-xl font-bold text-black shopnest-price">
               {formatPrice(product.price)}
             </p>
           </div>

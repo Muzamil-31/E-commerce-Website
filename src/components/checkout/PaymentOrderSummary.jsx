@@ -24,7 +24,7 @@ function PaymentOrderSummary({ order }) {
                 Quantity: {product.quantity}
               </p>
 
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-gray-500 mt-1 shopnest-price">
                 {formatPrice(product.price)} each
               </p>
             </div>

@@ -35,7 +35,7 @@ function ReviewActionModal({ review, action, onConfirm, onClose, isPending }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="review-modal-title"
-        className="bg-white rounded-xl p-6 w-full max-w-md"
+        className="bg-white shopnest-popup rounded-xl p-6 w-full max-w-md"
       >
         <h2 id="review-modal-title" className="text-xl font-bold">
           {content.title}

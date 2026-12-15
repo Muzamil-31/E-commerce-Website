@@ -44,7 +44,7 @@ function PaymentQRCode({ amountPaise, orderId, productName }) {
 
       {/* QR Code */}
       <div className="flex justify-center my-6">
-        <div className="border border-gray-200 rounded-xl p-3">
+        <div className="border border-gray-200 rounded-xl dark:bg-[#fff] p-3">
           <QRCodeSVG
             value={upiLink}
             size={224}

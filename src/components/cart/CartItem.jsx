@@ -30,7 +30,7 @@ function CartItem({ item }) {
 
         <p className="text-gray-500 text-sm mt-1">{item.category}</p>
 
-        <p className="font-semibold mt-2">{formatPrice(item.price)}</p>
+        <p className="font-semibold mt-2 shopnest-price">{formatPrice(item.price)}</p>
 
         <div className="mt-4">
           <QuantitySelector

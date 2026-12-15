@@ -17,7 +17,7 @@ function Newsletter() {
   }
 
   return (
-    <section className="home-section bg-[#f5f2ed] px-6">
+    <section className="home-section bg-[var(--shopnest-beige)] px-6">
       <div className="max-w-2xl mx-auto text-center">
         {/* Newsletter Icon */}
         <FiMail

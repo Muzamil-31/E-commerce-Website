@@ -1,4 +1,145 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+html[data-theme-transition]::view-transition-old(root),
+html[data-theme-transition]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@layer base {
+  html {
+    background: white;
+    color: black;
+  }
+}
+
+/* Keep the dark palette above :root in specificity, regardless of import order. */
+html.dark {
+  --shopnest-page: #121212;
+  --shopnest-nav: #18181b;
+  --shopnest-surface: #202024;
+  --shopnest-image: #27272a;
+  --shopnest-popup: #242428;
+  --shopnest-hover: #303036;
+  --shopnest-text: #f4f4f5;
+  --shopnest-muted: #a1a1aa;
+  --shopnest-icon: #d4d4d8;
+  --shopnest-primary: #e4e4e7;
+  --shopnest-secondary: var(--shopnest-surface);
+  --shopnest-beige: var(--shopnest-surface);
+  --shopnest-price: #fafafa;
+  --shopnest-input: #1c1c20;
+  --shopnest-info: #60a5fa;
+  --shopnest-star: #facc15;
+
+  --color-neutral-100: var(--shopnest-image);
+  --color-neutral-950: var(--shopnest-nav);
+  --color-gray-50: var(--shopnest-page);
+  --color-gray-100: var(--shopnest-image);
+  --color-gray-200: #3f3f46;
+  --color-gray-300: #52525b;
+  --color-gray-400: #8b8b96;
+  --color-gray-500: var(--shopnest-muted);
+  --color-gray-600: var(--shopnest-muted);
+  --color-gray-700: var(--shopnest-icon);
+  --color-gray-800: var(--shopnest-hover);
+  --color-gray-900: var(--shopnest-text);
+  background-color: var(--shopnest-page);
+  color: var(--shopnest-text);
+}
+
+@layer base {
+  .dark * { border-color: var(--color-gray-200); }
+}
+
+@layer utilities {
+  .dark .bg-white { background-color: var(--shopnest-surface); }
+  .dark .text-black, .dark .hover\:text-black:hover { color: var(--shopnest-text); }
+  .dark :is(.text-gray-300, .text-gray-200) { color: var(--shopnest-icon); }
+  .dark .border-gray-100 { border-color: var(--color-gray-200); }
+  .dark .border-black { border-color: var(--shopnest-primary); }
+  .dark .accent-black { accent-color: var(--shopnest-primary); }
+  .dark :is(.hover\:bg-gray-50, .hover\:bg-gray-100, .hover\:bg-gray-200):hover {
+    background-color: var(--shopnest-hover);
+  }
+
+  .dark :is(.bg-red-50, .bg-red-100) { background-color: #351c21; }
+  .dark .hover\:bg-red-100:hover { background-color: #422127; }
+  .dark :is(.bg-green-50, .bg-green-100) { background-color: #123326; }
+  .dark :is(.bg-yellow-50, .bg-yellow-100, .bg-orange-100) { background-color: #392c16; }
+  .dark :is(.bg-blue-100, .bg-indigo-100) { background-color: #192b44; }
+  .dark :is(.text-red-500, .text-red-600, .text-red-700) { color: #f87171; }
+  .dark :is(.text-green-600, .text-green-700, .text-green-800) { color: #4ade80; }
+  .dark :is(.text-amber-700, .text-orange-500, .text-orange-600, .text-orange-700,
+    .text-yellow-600, .text-yellow-700, .text-yellow-800) { color: #fbbf24; }
+  .dark :is(.text-blue-600, .text-blue-700, .text-indigo-700) { color: var(--shopnest-info); }
+  .dark .text-yellow-500 { color: var(--shopnest-star); }
+  .dark .border-red-200 { border-color: #91434b; }
+  .dark .border-green-200 { border-color: #287950; }
+  .dark :is(.border-yellow-100, .border-yellow-200) { border-color: #866127; }
+  .dark .bg-yellow-600.text-white { background-color: #854d0e; }
+  .dark .bg-green-600.text-white { background-color: #166534; }
+  .dark .bg-red-600.text-white { background-color: #b91c1c; }
+  .dark button:is(.bg-yellow-600, .bg-green-600, .bg-red-600):enabled:hover {
+    filter: brightness(1.08);
+  }
+  .dark .bg-gray-100.text-gray-400,
+  .dark tr:hover .text-gray-400 { color: var(--shopnest-muted); }
+}
+
+.dark :is(input:not([type="range"], [type="checkbox"], [type="radio"], .navbar-search-input), textarea, select) {
+  background-color: var(--shopnest-input);
+  border-color: var(--color-gray-300);
+  box-shadow: 0 0 0 1px #74747f;
+  color: var(--shopnest-text);
+}
+.dark option { background-color: var(--shopnest-popup); }
+.dark ::placeholder { color: var(--color-gray-400); }
+.dark :focus-visible { outline-color: var(--shopnest-info); }
+.dark :is(input, select, textarea):focus,
+.dark .focus-within\:border-black:focus-within { border-color: var(--shopnest-info); }
+.dark button:disabled { opacity: 0.75; }
+
+/* Bordered storefront panels share the admin card surface. */
+@layer components {
+  .dark :where(div, section, aside, article, form).rounded-xl.border-gray-200 {
+    background-color: var(--shopnest-surface);
+  }
+}
+.dark .shopnest-nav { background-color: var(--shopnest-nav); }
+.dark .shopnest-nav svg { color: var(--shopnest-icon); }
+.dark .shopnest-nav :is(.bg-black, .shopnest-active) svg { color: inherit; }
+.dark .shopnest-active {
+  background-color: var(--shopnest-primary);
+  color: var(--shopnest-nav);
+}
+.dark .shopnest-popup { background-color: var(--shopnest-popup); }
+.dark .shopnest-price { color: var(--shopnest-price); }
+.dark .shopnest-rating { color: var(--shopnest-star); }
+.dark .shopnest-empty-star { color: #74747f; }
+
+.dark .logo-item { color: var(--shopnest-icon); }
+.dark .logo-item:hover { color: var(--shopnest-text); }
+.dark .luxury-outline-button {
+  border-color: var(--shopnest-primary);
+  color: var(--shopnest-text);
+}
+.dark .luxury-outline-button:hover,
+.dark .luxury-button,
+.dark .bg-black.text-white:where(:not(aside)) {
+  background-color: var(--shopnest-primary);
+  color: var(--shopnest-nav);
+}
+.dark .luxury-button:hover,
+.dark .bg-black.text-white:where(button:enabled, a, .hover\:bg-gray-800):hover {
+  background-color: var(--shopnest-icon);
+}
+.dark .shopnest-toast {
+  background: var(--shopnest-popup);
+  color: var(--shopnest-text);
+  border: 1px solid var(--color-gray-200);
+}
 
 body {
   font-family:  "Bodoni Moda", Didot, serif;

@@ -9,6 +9,7 @@ import { store } from "./redux/store";
 
 import { AuthProvider } from "./context/AuthProvider";
 
+import { ThemeProvider } from "./context/ThemeProvider";
 import App from "./App.jsx";
 import "./index.css";
 
@@ -52,7 +53,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
-            <App />
+            <ThemeProvider>
+              <App />
+            </ThemeProvider>
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>

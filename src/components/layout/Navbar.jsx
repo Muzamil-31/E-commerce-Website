@@ -1,3 +1,5 @@
+import { useTheme } from "../../hooks/useTheme";
+import AnimatedThemeToggler from "../../components/common/AnimatedThemeToggler";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
@@ -17,6 +19,7 @@ import { useWishlist } from "../../hooks/useWishlist";
 import { useAuth } from "../../hooks/useAuth";
 
 function Navbar() {
+  const { theme, setTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -74,9 +77,9 @@ function Navbar() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 bg-white text-black border-b border-gray-100">
+    <header className="sticky top-0 z-50 bg-white shopnest-nav text-black border-b border-gray-100">
       {/* Main Navbar */}
-      <nav className="max-w-[1440px] mx-auto h-16 px-4 md:px-10 lg:px-16 grid grid-cols-[1fr_auto_1fr] items-center">
+      <nav className="max-w-[1440px] mx-auto h-16 px-1 min-[360px]:px-4 md:px-10 lg:px-16 grid grid-cols-[1fr_auto_1fr] items-center">
         {/* Left Section */}
         <div className="flex items-center">
           <a
@@ -100,12 +103,13 @@ function Navbar() {
           >
             <FiMenu size={23} />
           </button>
+          <AnimatedThemeToggler theme={theme} onThemeChange={setTheme} />
         </div>
 
         {/* Center Logo */}
         <Link
           to="/"
-          className="luxury-logo text-xl md:text-3xl whitespace-nowrap"
+          className="luxury-logo text-base min-[360px]:text-xl md:text-3xl whitespace-nowrap"
         >
           SHOPNEST
         </Link>
@@ -184,7 +188,7 @@ function Navbar() {
 
       {/* Search Panel */}
       {searchOpen && (
-        <div className="absolute top-full left-0 w-full bg-white shadow-lg border-t border-gray-100 px-6 py-10">
+        <div className="absolute top-full left-0 w-full bg-white shopnest-popup shadow-lg border-t border-gray-100 px-6 py-10">
           <form
             onSubmit={handleSearch}
             className="max-w-3xl mx-auto flex items-center focus-within:border-b-2 focus-within:border-black gap-4 border-b border-black pb-3"
@@ -225,7 +229,7 @@ function Navbar() {
       <aside
         aria-label="Main navigation"
         inert={!menuOpen}
-        className={`fixed top-16 right-0 h-[calc(100dvh-4rem)] w-full sm:w-[450px] bg-white z-50 shadow-xl overflow-y-auto transition-transform duration-300 motion-reduce:transition-none ${
+        className={`fixed top-16 right-0 h-[calc(100dvh-4rem)] w-full sm:w-[450px] bg-white shopnest-popup z-50 shadow-xl overflow-y-auto transition-transform duration-300 motion-reduce:transition-none ${
           menuOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >

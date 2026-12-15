@@ -96,7 +96,7 @@ function MyOrderDetails() {
                 Quantity: {product.quantity}
               </p>
 
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-gray-500 shopnest-price">
                 Unit Price: {formatPrice(product.price)}
               </p>
             </div>

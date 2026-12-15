@@ -44,11 +44,11 @@ function RatingSummary({
 
           return (
             <div key={star} className="flex items-center gap-3">
-              <span className="text-sm w-10">{star} ★</span>
+              <span className="text-sm w-10 dark:text-(--shopnest-star)">{star} ★</span>
 
               <div className="flex-1 h-3 bg-gray-200 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-yellow-500 rounded-full"
+                  className="h-full bg-yellow-500 dark:bg-(--shopnest-star) rounded-full"
                   style={{
                     width: `${percentage}%`,
                   }}

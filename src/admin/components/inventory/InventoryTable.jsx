@@ -40,7 +40,7 @@ function InventoryTable({ products = [], onUpdate }) {
 
               <td className="p-4 capitalize">{product.category}</td>
 
-              <td className="p-4">{formatPrice(product.price)}</td>
+              <td className="p-4 shopnest-price">{formatPrice(product.price)}</td>
 
               <td className="p-4 font-semibold">{product.stock}</td>
 

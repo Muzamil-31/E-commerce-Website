@@ -67,7 +67,7 @@ function AdminSidebar({ isOpen, onClose }) {
       )}
 
       <aside
-        className={`fixed top-0 left-0 h-screen w-64 bg-black
+        className={`fixed top-0 left-0 h-screen w-64 bg-black shopnest-nav
           text-white z-50 flex flex-col transition-transform
           duration-300
           ${isOpen ? "translate-x-0" : "-translate-x-full"}
@@ -103,7 +103,7 @@ function AdminSidebar({ isOpen, onClose }) {
                 `flex items-center gap-3 px-4 py-3 rounded-lg
                 transition-colors ${
                   isActive
-                    ? "bg-white text-black font-semibold"
+                    ? "bg-white text-black shopnest-active font-semibold"
                     : "text-gray-300 hover:bg-gray-800 hover:text-white"
                 }`
               }

@@ -1,8 +1,11 @@
+import { useTheme } from "../../../hooks/useTheme";
+import AnimatedThemeToggler from "../../../components/common/AnimatedThemeToggler";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth";
 import toast from "react-hot-toast";
 
 function AdminNavbar({ onMenuClick }) {
+  const { theme, setTheme } = useTheme();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -20,11 +23,11 @@ function AdminNavbar({ onMenuClick }) {
 
   return (
     <header
-      className="sticky top-0 z-30 bg-white border-b
-      border-gray-200 px-4 md:px-6 py-4
+      className="sticky top-0 z-30 bg-white shopnest-nav border-b
+      border-gray-200 px-2 sm:px-4 md:px-6 py-4
       flex items-center justify-between"
     >
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-1 sm:gap-4">
         {/* Mobile Menu */}
         <button
           type="button"
@@ -35,10 +38,11 @@ function AdminNavbar({ onMenuClick }) {
           ☰
         </button>
 
-        <h2 className="text-lg font-semibold">Admin Panel</h2>
+        <h2 className="text-sm sm:text-lg font-semibold">Admin Panel</h2>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-1 sm:gap-4">
+        <AnimatedThemeToggler theme={theme} onThemeChange={setTheme} />
         {/* Admin Profile */}
         {user?.photoURL ? (
           <img
@@ -66,7 +70,7 @@ function AdminNavbar({ onMenuClick }) {
 
         <button
           onClick={handleLogout}
-          className="bg-black text-white px-4 py-2
+          className="bg-black text-white px-2 sm:px-4 py-2
           rounded-lg text-sm cursor-pointer"
         >
           Logout

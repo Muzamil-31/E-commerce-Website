@@ -26,7 +26,7 @@ function StockModal({ product, onClose, onSubmit, isPending }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="stock-title"
-        className="bg-white rounded-xl p-6 w-full max-w-md"
+        className="bg-white shopnest-popup rounded-xl p-6 w-full max-w-md"
       >
         <h2 id="stock-title" className="text-xl font-bold">
           Update Stock

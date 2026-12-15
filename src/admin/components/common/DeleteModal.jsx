@@ -10,7 +10,7 @@ function DeleteModal({ product, onClose, onConfirm, isDeleting }) {
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="delete-title"
-        className="bg-white rounded-xl p-6
+        className="bg-white shopnest-popup rounded-xl p-6
         w-full max-w-md shadow-xl"
       >
         <h2 id="delete-title" className="text-xl font-bold">

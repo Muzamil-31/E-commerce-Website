@@ -53,7 +53,7 @@ function WishlistItem({ product }) {
           {product.title}
         </Link>
 
-        <p className="text-xl font-bold mt-3">{formatPrice(product.price)}</p>
+        <p className="text-xl font-bold mt-3 shopnest-price">{formatPrice(product.price)}</p>
 
         {/* Move to Cart */}
         <button

@@ -7,6 +7,20 @@
 
     <meta name="theme-color" content="#000000" />
 
+    <script>
+      // Resolve the palette before stylesheets or React can paint.
+      let preference
+      try {
+        preference = localStorage.getItem("theme")
+      } catch {
+        // Storage may be blocked by browser settings.
+      }
+      const dark = preference === "dark" ||
+        (preference !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+      document.documentElement.classList.toggle("dark", dark)
+      document.documentElement.style.colorScheme = dark ? "dark" : "light"
+    </script>
+
     <!-- SEO -->
     <title>ShopNest | Online Shopping</title>
 

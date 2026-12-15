@@ -20,6 +20,7 @@ function App() {
         position="top-right"
         toastOptions={{
           duration: 3000,
+          className: "shopnest-toast",
         }}
       />
     </ErrorBoundary>

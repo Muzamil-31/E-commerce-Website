@@ -8,7 +8,7 @@ function ReviewStats({ reviews = [] }) {
     {
       label: "Pending",
       value: reviews.filter((review) => review.status === "Pending").length,
-      color: "text-yellow-600",
+      color: "text-yellow-600 shopnest-rating",
     },
     {
       label: "Approved",

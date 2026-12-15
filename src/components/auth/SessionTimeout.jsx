@@ -90,7 +90,7 @@ function SessionTimeout() {
         aria-labelledby="session-timeout-title"
         aria-describedby="session-timeout-description"
         onKeyDown={trapDialogFocus}
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl sm:p-8"
+        className="w-full max-w-md rounded-xl bg-white shopnest-popup p-6 shadow-2xl sm:p-8"
       >
         <h2
           id="session-timeout-title"
