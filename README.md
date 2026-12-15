@@ -4,7 +4,7 @@ ShopNest is a browser-based React e-commerce application with a customer storefr
 
 Customers can browse and search products, manage a locally persisted cart and wishlist, place orders, and submit reviews. Administrators manage catalog, orders, customers, reviews, inventory, and payments. COD delivery updates payment status atomically, UPI payments use manual verification, and Bank Account Transfer is unavailable for new orders. Vercel SPA routing is configured; Firestore Security Rules are not included. See [Implementation status](#implementation-status-and-limitations).
 
-## Table of Contents
+## Table of Contents.
 
 - [Project Overview](#1-project-overview)
 - [Technology Stack](#2-technology-stack)
