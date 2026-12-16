@@ -4,6 +4,8 @@ ShopNest is a browser-based React e-commerce application with a customer storefr
 
 Customers can browse and search products, manage a locally persisted cart and wishlist, place orders, and submit reviews. Administrators manage catalog, orders, customers, reviews, inventory, and payments. COD delivery updates payment status atomically, UPI payments use manual verification, and Bank Account Transfer is unavailable for new orders. Vercel SPA routing is configured; Firestore Security Rules are not included. See [Implementation status](#implementation-status-and-limitations).
 
+Start with [Installation and Setup](#10-installation-and-setup), then run the [project checks](#16-testing).
+
 ## Table of Contents.
 
 - [Project Overview](#1-project-overview)
@@ -45,14 +47,14 @@ The project demonstrates a full shopping workflow: customers can browse products
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Email/password and Google sign-in, password reset                      | Implemented; Firebase providers and authorized domains must be configured                                                                                                          |
 | Product browsing, search, filters, sorting, cart, wishlist             | Implemented; cart and wishlist persistence is browser-local                                                                                                                        |
-| Checkout and order creation                                            | Implemented                                                                                                                                                                        |
+| Checkout and order creation | Checkout checks stock but does not reserve or deduct it. Concurrent orders can exceed available stock. |
 | UPI QR, reference submission, and admin verification                   | Implemented as a manual workflow; no bank or payment-gateway integration                                                                                                           |
 | Product reviews                                                        | Implemented with delivered-order eligibility and admin moderation                                                                                                                  |
 | Admin catalog, inventory, order, customer, review, and payment screens | Implemented, subject to valid Firebase data and permissions                                                                                                                        |
 | Cash on Delivery                                                       | COD orders become Paid atomically when an administrator marks them Delivered; no payment gateway is integrated                                                                     |
 | Bank Account Transfer                                                  | Not offered for new orders; order creation rejects this method                                                                                                                     |
 | Firestore Security Rules                                               | Not included in this repository; configure and test rules in Firebase. Their deployed state is not independently verified here                                                     |
-| Automated tests                                                        | Six catalog-query and five payment-cache tests run with Node's built-in test runner; there is no project-wide end-to-end suite                                                     |
+| Automated tests                                                        | Node regression tests cover catalog queries, customer pagination, dashboard data, payment caching, and order and payment workflows. Browser checks are manual. |
 | Hosting/deployment configuration                                       | `vercel.json` provides SPA routing; no deployment workflow or production URL is included                                                                                           |
 | Product migration utility                                              | A DummyJSON import helper is retained for maintenance but is not connected to the UI or an npm command; it is not a supported production migration workflow                        |
 | Currency consistency                                                   | Product prices are displayed in INR across the storefront and admin product form. UPI payments use INR. |
@@ -76,15 +78,20 @@ The project demonstrates a full shopping workflow: customers can browse products
 | Motion                            | SVG animation for the shared status indicator                                                |
 | Axios                             | Used only by the retained DummyJSON product import helper                                    |
 | ESLint                            | Linting, with JavaScript, React Hooks, and React Refresh configurations                      |
-| Native browser APIs               | `localStorage` for cart/wishlist persistence and Web Crypto for newsletter document IDs      |
+| Native browser APIs               | `localStorage` for cart, wishlist, and theme preferences, View Transitions for theme changes, and Web Crypto for newsletter document IDs |
 
 The application source is JavaScript/JSX; TypeScript is not configured. Firebase Storage and Firebase Analytics are not initialized in the current Firebase configuration.
 
 ## 3. Application Features
 
+### Light and dark themes
+
+Use the sun or moon button in either navigation bar to switch themes across the storefront and admin pages. On startup, ShopNest uses the saved choice or falls back to the system color preference. The theme changes immediately when reduced motion is enabled or the browser lacks View Transitions support. Otherwise, a circular animation expands from the button.
+
 ### Customer features
 
 - Register and sign in with email/password or Google; reset a forgotten password.
+- ShopNest warns users one minute before automatic sign-out. The inactivity limit is 30 minutes for customers and 15 minutes for administrators. See [session settings](src/config/sessionConfig.jsx).
 - Browse products and product details; search, filter, sort, and paginate the catalog.
 - Explore curated collections, featured arrivals, offers, and top-rated products.
 - Add products to a cart and wishlist, change quantities, and remove items. Cart quantities are checked against current stock when catalog data is synchronized and again during order placement.
@@ -106,6 +113,12 @@ The application source is JavaScript/JSX; TypeScript is not configured. Firebase
 - Review customer submissions, approve or reject reviews, and delete reviews.
 - Search and filter payments, then manually confirm a pending UPI payment as received or not received.
 
+### Admin sidebar
+
+- **Desktop** — Use the chevron to collapse the sidebar and widen the workspace. Hover over an icon to see its label. The active page stays highlighted.
+- **Mobile** — Open the menu from the admin header. Choose a link, tap the backdrop or close button, or press `Escape` to dismiss the drawer. Background scrolling is disabled while the drawer is open.
+- Sidebar and content transitions take 300 ms and respect the system's reduced-motion setting.
+
 ### Payment options and limitations
 
 The checkout offers Cash on Delivery and UPI. Bank Account Transfer is not offered for new orders, and `placeOrder` rejects it. The UPI flow described in [UPI Payment Workflow](#9-upi-payment-workflow) is manually verified by an administrator.
@@ -125,6 +138,7 @@ The tree below highlights the project's main source and configuration files. Gen
 ├── package-lock.json
 ├── package.json
 ├── README.md
+├── vercel.json
 ├── vite.config.js
 ├── public/
 │   ├── favicon.svg
@@ -185,6 +199,7 @@ The tree below highlights the project's main source and configuration files. Gen
     │   │   ├── useAdminReviews.jsx
     │   │   ├── useCategoryMutations.jsx
     │   │   ├── useCustomers.jsx
+    │   │   ├── useCustomers.test.js
     │   │   ├── useDashboard.jsx
     │   │   ├── useDashboard.test.js
     │   │   ├── useInventory.jsx
@@ -225,6 +240,7 @@ The tree below highlights the project's main source and configuration files. Gen
     │   │   ├── PasswordStrength.jsx
     │   │   └── SessionTimeout.jsx
     │   ├── common/
+    │   │   ├── AnimatedThemeToggler.jsx
     │   │   ├── ErrorBoundary.jsx
     │   │   ├── ErrorMessage.jsx
     │   │   ├── FormInput.jsx
@@ -286,9 +302,11 @@ The tree below highlights the project's main source and configuration files. Gen
     │   └── sessionConfig.jsx
     ├── context/
     │   ├── AuthContext.jsx
-    │   └── AuthProvider.jsx
+    │   ├── AuthProvider.jsx
+    │   └── ThemeProvider.jsx
     ├── hooks/
     │   ├── useAdminPayments.jsx
+    │   ├── useAdminPayments.test.js
     │   ├── useAuth.jsx
     │   ├── useCart.jsx
     │   ├── useCatalog.jsx
@@ -306,6 +324,7 @@ The tree below highlights the project's main source and configuration files. Gen
     │   ├── useRatedProducts.jsx
     │   ├── useTopRatedProducts.jsx
     │   ├── useReviews.jsx
+    │   ├── useTheme.jsx
     │   └── useWishlist.jsx
     ├── layouts/MainLayout.jsx
     ├── pages/
@@ -342,6 +361,7 @@ The tree below highlights the project's main source and configuration files. Gen
     │   ├── dashboardService.jsx
     │   ├── inventoryService.jsx
     │   ├── newsletterService.jsx
+    │   ├── orderPaymentFlows.test.js
     │   ├── orderService.jsx
     │   ├── paymentService.jsx
     │   ├── productMigrationService.jsx
@@ -396,7 +416,7 @@ The tree below highlights the project's main source and configuration files. Gen
 | `src/config/`      | Firebase clients, payment configuration, and collection definitions   |
 | `src/routes/`      | Route declarations and client-side access guards                      |
 | `src/redux/`       | Redux store, cart/wishlist slices, and browser persistence            |
-| `src/context/`     | Firebase-authenticated user/profile context                           |
+| `src/context/`     | Firebase authentication and shared theme providers                   |
 | `src/validation/`  | Yup schemas for forms and submitted values                            |
 | `public/`          | Static images, favicon, and robots file                               |
 
@@ -548,11 +568,13 @@ erDiagram
 
 **This is manual verification, not automatic payment confirmation.** The application does not query a bank account, receive a bank webhook, or integrate a payment gateway. A customer-provided reference or a QR scan is not proof of receipt. Administrators must independently verify funds before confirming.
 
-### Payment options and limitations
+### Resuming a UPI payment
 
-- Only UPI has the dedicated QR/reference/manual-verification workflow.
-- The checkout also lists Cash on Delivery and Bank Account Transfer, but their collection/confirmation path is incomplete. An older demo-confirmation UI remains for pending UPI and bank-transfer orders, but the service it calls is disabled; COD completion is not fully wired.
-- The app stores the payment recipient configuration in Vite client variables, which are exposed to the browser. Do not treat these values as secrets.
+Checkout creates the order before opening the UPI page and leaves the items in the cart. If you close the page, open the existing order under `/orders` to check its status and resume payment when available. Checking out again can create a second order. COD checkout clears the cart after order creation.
+
+### Before accepting UPI payments
+
+- Verify the recipient ID and display name in the generated QR code against the intended merchant account.
 - Check imported product data for currency consistency with INR before accepting real payments.
 - No refund flow, automatic reference validation against a bank, gateway settlement, or chargeback handling is implemented.
 
@@ -580,8 +602,7 @@ npm ci
 2. In Firebase Console, register a web app and copy its configuration values into `.env.local`. Set the UPI recipient ID and display name if using UPI. Do not commit `.env.local`.
 3. In Firebase Authentication, enable Email/Password and Google sign-in and configure authorized domains.
 4. Create a Cloud Firestore database and deploy restrictive Security Rules appropriate for the app. No rules are supplied here.
-5. Add the expected product and category documents through a trusted import process.
-6. Assign administrator roles only through a trusted process. New user profiles default to `customer`.
+5. Configure the indexes listed under [Firestore access](#firestore-access).
 
 ### Run locally
 
@@ -589,7 +610,9 @@ npm ci
 npm run dev
 ```
 
-Vite prints the local development URL after startup.
+Open the local URL printed by Vite. Register an account to create a `users/{uid}` profile with the default `customer` role.
+
+For an empty development database, use the Firebase console to set a trusted test account's `role` to `admin`. Sign out and back in, create a category at `/admin/categories`, then add an in-stock product at `/admin/products`. Use a separate customer account to test checkout.
 
 ### Available npm scripts
 
@@ -653,7 +676,8 @@ Vite embeds variables prefixed with `VITE_` into client-side code. Firebase web 
 - **TanStack Query:** `QueryClientProvider` wraps the application. Hooks load Firestore-backed product, order, payment, review, customer, and admin dashboard data; mutations invalidate related query keys. Individual queries set caching/refetch/retry options.
 - **React Context:** `AuthProvider` exposes the Firebase user, profile role, loading state, and `isAdmin`; `useAuth` consumes this context.
 - **Custom hooks:** hooks isolate query/mutation and Redux behavior from page components, such as `useProducts`, `useOrders`, `usePayment`, `useCart`, and their admin counterparts.
-- **Component-local state:** UI-only values such as modal visibility, active filters, and form state use React state or Formik.
+- **Theme** — `index.html` sets the initial palette before rendering. `ThemeProvider` shares it through `useTheme` and saves the choice in `localStorage` under `theme`. If storage is blocked, the choice lasts until reload. Theme changes require no Firebase requests.
+- **Component-local state** — `AdminLayout` tracks desktop collapse and mobile drawer visibility separately. Both reset on reload. Modal visibility, active filters, and form state use React state or Formik.
 
 ## 13. Performance
 
@@ -704,7 +728,7 @@ Before production use, review the Firestore Rules against every collection and o
 
 ## 16. Testing
 
-The Node test suite contains six catalog-query tests and five payment-cache tests. Run all 11 with `npm test`; there is no project-wide functional or end-to-end test suite. Available checks are:
+The Node test suite covers catalog queries, customer pagination, dashboard data, payment caching, and order and payment workflows. Use the manual checklist below for browser interactions.
 
 ```bash
 npm run lint
@@ -725,6 +749,10 @@ The following is a **recommended manual checklist**, not a report of tests alrea
 - [ ] Verify payment statistics exclude unverified, mismatched, non-UPI, and non-paid payments.
 - [ ] Verify that marking a COD order Delivered updates its payment status to Paid atomically; verify Bank Account Transfer is unavailable for new orders.
 - [ ] Test admin product/category/stock/order/customer/review/payment screens with appropriate Firestore permissions.
+- [ ] Switch themes in both navigation bars and reload to verify that the browser remembers the selection.
+- [ ] Collapse and expand the desktop sidebar in both themes. Check tooltips, active links, and content width.
+- [ ] Open the mobile drawer and check each dismissal method, keyboard focus, and background scrolling.
+- [ ] Enable reduced motion and verify that theme and sidebar changes happen immediately.
 - [ ] Check responsive layouts at mobile, tablet, and desktop sizes.
 - [ ] Test Firestore Rules directly for unauthenticated, customer, and admin access, including attempts to read or mutate another user's records.
 - [ ] Run `npm run lint` and `npm run build` against a clean dependency install.
@@ -750,7 +778,7 @@ Do not upload `.env.local` or other local environment files. The repository does
 - Add refund and payment reconciliation workflows if required.
 - Add automated unit, integration, and end-to-end tests, especially for checkout, authorization, and payment transitions.
 - Connect the product migration utility to a controlled workflow if needed; Axios is already declared as a direct dependency.
-- Add a real hosting configuration and deployment workflow.
+- Automate deployment after lint, tests, and the production build pass.
 - Add product image upload/storage handling if product URLs are not sufficient.
 - Consider a dedicated full-text search service if the catalog outgrows the exact client-side substring-search fallback.
 
